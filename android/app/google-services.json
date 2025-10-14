@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "604500997189",
+    "project_id": "chefly-ec156",
+    "storage_bucket": "chefly-ec156.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:604500997189:android:06cc63fbddb40ae058df2c",
+        "android_client_info": {
+          "package_name": "com.example.chefly_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "604500997189-lncshoih6a5s9d6b0skuhtlvdmdvcd9t.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.chefly_app",
+            "certificate_hash": "1fd03d38a6f1d4c8c8cc1a089deb9cb9ffe92a5b"
+          }
+        },
+        {
+          "client_id": "604500997189-j7a14rt5a4h75vc3f3g1vi3b6phbfkdo.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBEuImrtdb_jKI4McFws8BZnCTy4HYQbKw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "604500997189-j7a14rt5a4h75vc3f3g1vi3b6phbfkdo.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "604500997189-hghpq91s5cv2fb69acg7h4ggce7ulnbr.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.example"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

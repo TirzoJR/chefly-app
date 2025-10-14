@@ -1,3 +1,4 @@
+import 'package:chefly_app/screens/auth/forgot_password_screen.dart';
 import 'package:chefly_app/screens/auth/register_screen.dart';
 import 'package:chefly_app/services/auth_service.dart';
 import 'package:chefly_app/theme/app_theme.dart';
@@ -22,8 +23,8 @@ class _LoginScreenState extends State<LoginScreen> {
     if (_formKey.currentState!.validate()) {
       setState(() => _isLoading = true);
       final userCredential = await _authService.signInWithEmailAndPassword(
-        _emailController.text,
-        _passwordController.text,
+        _emailController.text.trim(),
+        _passwordController.text.trim(),
       );
       if (!mounted) return;
       if (userCredential == null) {
@@ -32,14 +33,12 @@ class _LoginScreenState extends State<LoginScreen> {
           const SnackBar(content: Text('Credenciales incorrectas')),
         );
       }
+      // Si el login es exitoso, AuthGate se encarga de la navegación.
     }
   }
 
-  // --- FUNCIÓN CORREGIDA ---
-  // Ya no pasamos 'context' a la función.
   void _signInWithGoogle() async {
     setState(() => _isLoading = true);
-    // La función ahora se llama sin argumentos.
     await _authService.signInWithGoogle();
     if (!mounted) return;
     setState(() => _isLoading = false);
@@ -139,7 +138,21 @@ class _LoginScreenState extends State<LoginScreen> {
                             ? 'La contraseña debe tener al menos 6 caracteres'
                             : null,
                       ),
-                      const SizedBox(height: 24),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (context) =>
+                                  const ForgotPasswordScreen()),
+                            );
+                          },
+                          child: const Text('¿Olvidaste tu contraseña?'),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
                       ElevatedButton(
                         onPressed: _login,
                         child: const Text('Iniciar Sesión'),
@@ -200,4 +213,3 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 }
-

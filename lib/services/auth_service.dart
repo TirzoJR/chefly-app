@@ -23,45 +23,33 @@ class AuthService {
 
   /// Determina el rol inicial de un usuario basado en su correo electrónico.
   String _getInitialRole(String email) {
-    print("--- Verificando Rol para: $email ---");
-    final lowerCaseEmail = email.toLowerCase();
-    if (_adminEmails.contains(lowerCaseEmail)) {
-      print("--- Coincidencia encontrada. Asignando ROL: admin ---");
+    if (_adminEmails.contains(email.toLowerCase())) {
       return 'admin';
     }
-    print("--- No hay coincidencia. Asignando ROL: consumer ---");
-    return 'consumer';
+    return 'consumer'; // Por defecto, todos son consumidores.
   }
 
   /// Registra un nuevo usuario con correo y contraseña.
   Future<UserCredential> registerWithEmailAndPassword(
       String email, String password, String name) async {
     try {
-      print("AUTH_SERVICE: Iniciando registro en Firebase Auth...");
       UserCredential userCredential = await _auth
           .createUserWithEmailAndPassword(email: email, password: password);
       User? user = userCredential.user;
-      print("AUTH_SERVICE: Usuario creado en Auth con UID: ${user?.uid}");
-
       if (user != null) {
-        final role = _getInitialRole(user.email!);
         final newUser = UserModel(
           uid: user.uid,
           email: user.email ?? '',
           displayName: name,
           photoURL: '',
-          role: role,
+          role: _getInitialRole(user.email!),
         );
-        print("AUTH_SERVICE: Creando documento en Firestore con ROL: $role");
         await _firestore.collection('users').doc(user.uid).set(newUser.toMap());
-        print("AUTH_SERVICE: Documento en Firestore CREADO.");
       }
       return userCredential;
     } on FirebaseAuthException catch (e) {
-      print("AUTH_SERVICE: *** ERROR de FirebaseAuth: ${e.code} ***");
       throw e;
     } catch (e) {
-      print("AUTH_SERVICE: *** ERROR desconocido: $e ***");
       throw Exception('Ocurrió un error desconocido durante el registro.');
     }
   }
@@ -86,7 +74,6 @@ class AuthService {
         final DocumentSnapshot userDoc =
         await _firestore.collection('users').doc(user.uid).get();
         if (!userDoc.exists) {
-          // Usamos el contexto del navigatorKey para mostrar el diálogo de forma segura.
           final String? role = await showDialog<String>(
             context: navigatorKey.currentContext!,
             barrierDismissible: false,
@@ -100,7 +87,7 @@ class AuthService {
               email: user.email ?? '',
               displayName: user.displayName ?? '',
               photoURL: user.photoURL ?? '',
-              role: finalRole, // Se asigna el rol correcto
+              role: finalRole,
             );
             await _firestore.collection('users').doc(user.uid).set(newUser.toMap());
           }
@@ -126,6 +113,15 @@ class AuthService {
     } catch (e) {
       print("Error al iniciar sesión: $e");
       return null;
+    }
+  }
+
+  /// Envía un correo para restablecer la contraseña.
+  Future<void> sendPasswordResetEmail(String email) async {
+    try {
+      await _auth.sendPasswordResetEmail(email: email);
+    } on FirebaseAuthException catch (e) {
+      throw e;
     }
   }
 

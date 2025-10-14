@@ -26,8 +26,8 @@ class _LoginScreenState extends State<LoginScreen> {
         _passwordController.text,
       );
       if (!mounted) return;
-      setState(() => _isLoading = false);
       if (userCredential == null) {
+        setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Credenciales incorrectas')),
         );
@@ -35,13 +35,13 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  // --- FUNCIÓN CORREGIDA ---
+  // Ya no pasamos 'context' a la función.
   void _signInWithGoogle() async {
     setState(() => _isLoading = true);
-    await _authService.signInWithGoogle(context);
+    // La función ahora se llama sin argumentos.
+    await _authService.signInWithGoogle();
     if (!mounted) return;
-    // No es necesario cambiar el estado de _isLoading a false aquí,
-    // porque si el login es exitoso, AuthGate cambiará de pantalla.
-    // Si falla, el servicio mostrará un SnackBar.
     setState(() => _isLoading = false);
   }
 
@@ -145,13 +145,13 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: const Text('Iniciar Sesión'),
                       ),
                       const SizedBox(height: 16),
-
-                      // --- BOTÓN DE GOOGLE AÑADIDO ---
                       const Row(children: [
                         Expanded(child: Divider()),
                         Padding(
                           padding: EdgeInsets.symmetric(horizontal: 8.0),
-                          child: Text('O', style: TextStyle(color: AppColors.gray500)),
+                          child: Text('O',
+                              style:
+                              TextStyle(color: AppColors.gray500)),
                         ),
                         Expanded(child: Divider())
                       ]),
@@ -164,12 +164,11 @@ class _LoginScreenState extends State<LoginScreen> {
                         style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.backgroundLight,
                             foregroundColor: AppColors.foregroundLight,
-                            side: const BorderSide(color: AppColors.gray300),
-                            textStyle: const TextStyle(fontWeight: FontWeight.normal)
-                        ),
+                            side: const BorderSide(
+                                color: AppColors.gray300),
+                            textStyle: const TextStyle(
+                                fontWeight: FontWeight.normal)),
                       ),
-                      // --- FIN DEL BOTÓN DE GOOGLE ---
-
                       const SizedBox(height: 24),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -201,3 +200,4 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 }
+

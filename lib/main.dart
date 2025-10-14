@@ -1,22 +1,26 @@
 import 'package:chefly_app/auth_gate.dart';
+import 'package:chefly_app/services/auth_service.dart'; // <-- IMPORTANTE
 import 'package:chefly_app/theme/app_theme.dart';
+import 'package:chefly_app/theme/theme_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:provider/provider.dart';
 import 'firebase_options.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  print("--- APP START ---");
-  print("MAIN: Inicializando Firebase...");
-  try {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
-    print("MAIN: ¡Firebase inicializado EXITOSAMENTE!");
-  } catch (e) {
-    print("MAIN: *** ERROR FATAL AL INICIALIZAR FIREBASE: $e ***");
-  }
-  runApp(const MyApp());
+  await initializeDateFormatting('es_MX', null);
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
+  runApp(
+    ChangeNotifierProvider(
+      create: (context) => ThemeProvider(),
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -24,12 +28,19 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    print("MAIN: Construyendo MyApp (MaterialApp)");
-    return MaterialApp(
-      title: 'Chefly',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      home: const AuthGate(),
+    return Consumer<ThemeProvider>(
+      builder: (context, themeProvider, child) {
+        return MaterialApp(
+          // --- ESTA ES LA LÍNEA NUEVA ---
+          navigatorKey: navigatorKey,
+          title: 'Chefly',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: themeProvider.themeMode,
+          home: const AuthGate(),
+        );
+      },
     );
   }
 }

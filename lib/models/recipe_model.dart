@@ -7,12 +7,14 @@ class RecipeModel {
   final String imageUrl;
   final String category;
   final String difficulty;
-  final int prepTime; // en minutos
+  final int prepTime;
   final int servings;
   final List<String> ingredients;
   final List<String> steps;
   final String authorId;
   final String authorName;
+  final Timestamp? createdAt;
+  final Timestamp? updatedAt;
 
   RecipeModel({
     required this.id,
@@ -27,9 +29,11 @@ class RecipeModel {
     required this.steps,
     required this.authorId,
     required this.authorName,
+    this.createdAt,
+    this.updatedAt,
   });
 
-  // Convierte un objeto RecipeModel a un formato que Firestore entiende (Map)
+  /// Método para convertir a un mapa que se guardará en Firestore.
   Map<String, dynamic> toMap() {
     return {
       'title': title,
@@ -43,11 +47,32 @@ class RecipeModel {
       'steps': steps,
       'authorId': authorId,
       'authorName': authorName,
-      'createdAt': FieldValue.serverTimestamp(), // Añade fecha de creación
+      'createdAt': createdAt ?? FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
     };
   }
 
-  // Crea un objeto RecipeModel desde un documento de Firestore (Map)
+  /// Método para convertir a un mapa que se guardará en el almacenamiento local (offline).
+  Map<String, dynamic> toMapWithDates() {
+    return {
+      'id': id,
+      'title': title,
+      'description': description,
+      'imageUrl': imageUrl,
+      'category': category,
+      'difficulty': difficulty,
+      'prepTime': prepTime,
+      'servings': servings,
+      'ingredients': ingredients,
+      'steps': steps,
+      'authorId': authorId,
+      'authorName': authorName,
+      'createdAt': createdAt?.millisecondsSinceEpoch,
+      'updatedAt': updatedAt?.millisecondsSinceEpoch,
+    };
+  }
+
+  /// Fábrica para crear un objeto desde un documento de Firestore.
   factory RecipeModel.fromFirestore(DocumentSnapshot doc) {
     Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
     return RecipeModel(
@@ -63,6 +88,32 @@ class RecipeModel {
       steps: List<String>.from(data['steps'] ?? []),
       authorId: data['authorId'] ?? '',
       authorName: data['authorName'] ?? 'Anónimo',
+      createdAt: data['createdAt'],
+      updatedAt: data['updatedAt'],
+    );
+  }
+
+  /// Fábrica para crear un objeto desde un mapa del almacenamiento local (offline).
+  factory RecipeModel.fromMap(Map<String, dynamic> map) {
+    return RecipeModel(
+      id: map['id'] ?? '',
+      title: map['title'] ?? '',
+      description: map['description'] ?? '',
+      imageUrl: map['imageUrl'] ?? '',
+      category: map['category'] ?? '',
+      difficulty: map['difficulty'] ?? '',
+      prepTime: map['prepTime'] ?? 0,
+      servings: map['servings'] ?? 0,
+      ingredients: List<String>.from(map['ingredients'] ?? []),
+      steps: List<String>.from(map['steps'] ?? []),
+      authorId: map['authorId'] ?? '',
+      authorName: map['authorName'] ?? 'Anónimo',
+      createdAt: map['createdAt'] != null
+          ? Timestamp.fromMillisecondsSinceEpoch(map['createdAt'])
+          : null,
+      updatedAt: map['updatedAt'] != null
+          ? Timestamp.fromMillisecondsSinceEpoch(map['updatedAt'])
+          : null,
     );
   }
 }

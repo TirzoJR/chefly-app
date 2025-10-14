@@ -1,0 +1,95 @@
+import 'package:chefly_app/models/user_model.dart';
+import 'package:chefly_app/services/firestore_service.dart';
+import 'package:flutter/material.dart';
+
+class ManageRequestsScreen extends StatelessWidget {
+  const ManageRequestsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final FirestoreService firestoreService = FirestoreService();
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Solicitudes Pendientes'),
+      ),
+      body: StreamBuilder<List<UserModel>>(
+        stream: firestoreService.getPendingCollaboratorRequests(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (!snapshot.hasData || snapshot.data!.isEmpty) {
+            return const Center(
+                child:
+                Text('¡Todo al día! No hay solicitudes pendientes.'));
+          }
+          final requests = snapshot.data!;
+          return ListView.builder(
+            itemCount: requests.length,
+            itemBuilder: (context, index) {
+              final user = requests[index];
+              final requestDetails = user.roleRequest!;
+
+              return Card(
+                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: ExpansionTile( // Usamos un ExpansionTile para mostrar detalles
+                  title: Text(user.displayName),
+                  subtitle: Text(user.email),
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildDetailRow('Domina:', requestDetails['knowledge']),
+                          _buildDetailRow('Razón:', requestDetails['reason']),
+                          _buildDetailRow('Experiencia:', requestDetails['experience']),
+                          const SizedBox(height: 16),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              TextButton.icon(
+                                icon: const Icon(Icons.cancel_outlined, color: Colors.red),
+                                label: const Text('Rechazar', style: TextStyle(color: Colors.red)),
+                                onPressed: () => firestoreService.rejectCollaborator(user.uid),
+                              ),
+                              const SizedBox(width: 8),
+                              ElevatedButton.icon(
+                                icon: const Icon(Icons.check_circle_outline),
+                                label: const Text('Aprobar'),
+                                onPressed: () => firestoreService.approveCollaborator(user.uid),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    )
+                  ],
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildDetailRow(String title, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4.0),
+      child: Text.rich(
+        TextSpan(
+          text: title,
+          style: const TextStyle(fontWeight: FontWeight.bold),
+          children: [
+            TextSpan(
+              text: ' $value',
+              style: const TextStyle(fontWeight: FontWeight.normal),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

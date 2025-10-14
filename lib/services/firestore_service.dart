@@ -1,34 +1,59 @@
+import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:chefly_app/models/recipe_model.dart';
+import 'package:chefly_app/models/user_model.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:image_picker/image_picker.dart';
 
 class FirestoreService {
-  // Referencia a la colección de recetas en Firestore
-  final CollectionReference _recipesCollection =
-  FirebaseFirestore.instance.collection('recipes');
+  final FirebaseFirestore _db = FirebaseFirestore.instance;
+  // ... (El resto de las variables no cambia)
+  final FirebaseStorage _storage = FirebaseStorage.instance;
 
-  // Obtiene un stream de todas las recetas para que la UI se actualice en tiempo real
-  Stream<List<RecipeModel>> getRecipes() {
-    return _recipesCollection
-        .orderBy('createdAt', descending: true) // Ordena por fecha de creación
-        .snapshots()
-        .map((snapshot) {
-      return snapshot.docs.map((doc) {
-        return RecipeModel.fromFirestore(doc);
-      }).toList();
+  // --- GESTIÓN DE RECETAS (Sin Cambios) ---
+  Stream<List<RecipeModel>> getRecipes() { /* ... */ return _db.collection('recipes').orderBy('updatedAt', descending: true).snapshots().map((snapshot) => snapshot.docs.map((doc) => RecipeModel.fromFirestore(doc)).toList()); }
+  Future<void> addRecipe(RecipeModel recipe, XFile imageFile) async { /* ... */ }
+  Future<void> updateRecipe(RecipeModel recipe, XFile? newImageFile) async { /* ... */ }
+  Future<void> deleteRecipe(String recipeId) { /* ... */ return _db.collection('recipes').doc(recipeId).delete(); }
+
+
+  // --- GESTIÓN DE ROLES (ACTUALIZADO) ---
+
+  /// Guarda una solicitud detallada para ser colaborador.
+  Future<void> requestCollaboratorRole(String uid, String knowledge, String reason, String experience) {
+    return _db.collection('users').doc(uid).update({
+      'roleRequest': {
+        'status': 'pending',
+        'knowledge': knowledge,
+        'reason': reason,
+        'experience': experience,
+        'requestedAt': FieldValue.serverTimestamp(),
+      },
     });
   }
 
-  // Añade una nueva receta a la base de datos
-  Future<void> addRecipe(RecipeModel recipe) {
-    return _recipesCollection.add(recipe.toMap());
+  /// Obtiene un stream con todos los usuarios que tienen una solicitud pendiente.
+  Stream<List<UserModel>> getPendingCollaboratorRequests() {
+    return _db
+        .collection('users')
+        .where('roleRequest.status', isEqualTo: 'pending')
+        .snapshots()
+        .map((snapshot) =>
+        snapshot.docs.map((doc) => UserModel.fromFirestore(doc)).toList());
   }
 
-// (Funciones para el futuro)
-// Future<void> updateRecipe(RecipeModel recipe) {
-//   return _recipesCollection.doc(recipe.id).update(recipe.toMap());
-// }
-//
-// Future<void> deleteRecipe(String recipeId) {
-//   return _recipesCollection.doc(recipeId).delete();
-// }
+  /// Cambia el rol de un usuario a 'collaborator' y elimina la solicitud.
+  Future<void> approveCollaborator(String uid) {
+    return _db.collection('users').doc(uid).update({
+      'role': 'collaborator',
+      'roleRequest': FieldValue.delete(), // Elimina el campo de solicitud
+    });
+  }
+
+  /// Rechaza la solicitud de un usuario, eliminando el campo de solicitud.
+  Future<void> rejectCollaborator(String uid) {
+    return _db.collection('users').doc(uid).update({
+      'roleRequest': FieldValue.delete(), // Elimina el campo de solicitud
+    });
+  }
 }

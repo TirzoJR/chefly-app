@@ -119,6 +119,28 @@ class FirestoreService {
     });
   }
 
+
+  /// Obtiene un stream de recetas publicadas por un autor específico.
+  Stream<List<RecipeModel>> getRecipesByAuthor(String authorId) {
+    return _db
+        .collection('recipes')
+        .where('authorId', isEqualTo: authorId)
+        .snapshots()
+        .map((snapshot) =>
+        snapshot.docs.map((doc) => RecipeModel.fromFirestore(doc)).toList());
+  }
+
+  /// Obtiene una lista de recetas a partir de una lista de IDs.
+  Future<List<RecipeModel>> getRecipesByIds(List<String> ids) async {
+    if (ids.isEmpty) return [];
+    final querySnapshot = await _db
+        .collection('recipes')
+        .where(FieldPath.documentId, whereIn: ids)
+        .get();
+    return querySnapshot.docs.map((doc) => RecipeModel.fromFirestore(doc)).toList();
+  }
+
+
   // --- CALIFICACIONES Y COMENTARIOS ---
 
 

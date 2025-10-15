@@ -33,7 +33,9 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   }
 
   void _toggleFavorite() {
-    setState(() { _isFavorite = !_isFavorite; });
+    setState(() {
+      _isFavorite = !_isFavorite;
+    });
     if (_isFavorite) {
       _localStorageService.addFavorite(widget.recipe.id);
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Añadida a favoritos ❤️')));
@@ -61,6 +63,42 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
 
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.background,
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(bottom: 16.0),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.end,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            FloatingActionButton(
+              heroTag: 'favorite_btn',
+              onPressed: _toggleFavorite,
+              backgroundColor: Colors.pinkAccent,
+              child: Icon(_isFavorite ? Icons.favorite : Icons.favorite_border, color: Colors.white),
+              tooltip: 'Marcar como Favorita',
+            ),
+            const SizedBox(height: 16),
+            FloatingActionButton(
+              heroTag: 'download_btn',
+              onPressed: _downloadRecipe,
+              child: const Icon(Icons.download_outlined, color: Colors.white),
+              tooltip: 'Guardar para ver Offline',
+            ),
+            const SizedBox(height: 16),
+            FloatingActionButton.extended(
+              heroTag: 'shopping_list_btn',
+              onPressed: () {
+                _localStorageService.addToShoppingList(widget.recipe.ingredients);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Ingredientes añadidos a tu lista de compras.')),
+                );
+              },
+              label: const Text('Añadir a la Cesta'),
+              icon: const Icon(Icons.shopping_cart_checkout_outlined),
+            ),
+          ],
+        ),
+      ),
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
@@ -68,6 +106,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
             expandedHeight: 300.0,
             pinned: true,
             elevation: 2,
+            iconTheme: const IconThemeData(color: Colors.white),
             flexibleSpace: FlexibleSpaceBar(
               background: Hero(
                 tag: widget.recipe.id,
@@ -81,18 +120,6 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                 ),
               ),
             ),
-            actions: [
-              IconButton(
-                icon: Icon(_isFavorite ? Icons.favorite : Icons.favorite_border),
-                onPressed: _toggleFavorite,
-                tooltip: 'Marcar como Favorita',
-              ),
-              IconButton(
-                icon: const Icon(Icons.download_outlined),
-                onPressed: _downloadRecipe,
-                tooltip: 'Guardar para ver Offline',
-              ),
-            ],
           ),
           SliverList(
             delegate: SliverChildListDelegate([
@@ -105,7 +132,6 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                     const SizedBox(height: 8),
                     Text(widget.recipe.description, style: Theme.of(context).textTheme.titleMedium?.copyWith(color: AppColors.gray500)),
                     const SizedBox(height: 16),
-
                     Wrap(
                       spacing: 8.0,
                       runSpacing: 4.0,
@@ -115,7 +141,6 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                       ],
                     ),
                     const SizedBox(height: 16),
-
                     Row(
                       children: [
                         const Icon(Icons.person_outline, size: 16, color: AppColors.gray500),
@@ -128,7 +153,6 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                       ],
                     ),
                     const Divider(height: 32),
-
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
@@ -138,16 +162,14 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                       ],
                     ),
                     const Divider(height: 32),
-
                     Text('Ingredientes', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
                     const SizedBox(height: 12),
                     ...widget.recipe.ingredients.map((ingredient) => ListTile(
                       dense: true,
                       leading: const Text('•', style: TextStyle(fontSize: 20, color: AppColors.orange500)),
                       title: Text(ingredient, style: const TextStyle(fontSize: 16)),
-                    )).toList(),
+                    )),
                     const Divider(height: 32),
-
                     Text('Preparación', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
                     const SizedBox(height: 12),
                     ListView.builder(
@@ -165,8 +187,8 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                       },
                     ),
                     const Divider(height: 32),
-
                     RatingsAndComments(recipeId: widget.recipe.id),
+                    const SizedBox(height: 120), // Espacio para los botones flotantes
                   ],
                 ),
               ),

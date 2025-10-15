@@ -1,7 +1,9 @@
 import 'package:chefly_app/models/recipe_model.dart';
 import 'package:chefly_app/services/local_storage_service.dart';
 import 'package:chefly_app/theme/app_theme.dart';
+import 'package:chefly_app/widgets/ratings_and_comments.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 class RecipeDetailScreen extends StatefulWidget {
   final RecipeModel recipe;
@@ -31,9 +33,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   }
 
   void _toggleFavorite() {
-    setState(() {
-      _isFavorite = !_isFavorite;
-    });
+    setState(() { _isFavorite = !_isFavorite; });
     if (_isFavorite) {
       _localStorageService.addFavorite(widget.recipe.id);
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Añadida a favoritos ❤️')));
@@ -52,119 +52,121 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final DateFormat formatter = DateFormat('d \'de\' MMMM \'de\' yyyy', 'es_MX');
+    final String displayDate = widget.recipe.updatedAt != null
+        ? formatter.format(widget.recipe.updatedAt!.toDate())
+        : (widget.recipe.createdAt != null
+        ? formatter.format(widget.recipe.createdAt!.toDate())
+        : 'Fecha no disponible');
+
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.background,
-      floatingActionButton: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          FloatingActionButton(
-            heroTag: 'favorite_btn',
-            onPressed: _toggleFavorite,
-            backgroundColor: Colors.pinkAccent,
-            child: Icon(_isFavorite ? Icons.favorite : Icons.favorite_border, color: Colors.white),
-          ),
-          const SizedBox(height: 16),
-          FloatingActionButton(
-            heroTag: 'download_btn',
-            onPressed: _downloadRecipe,
-            child: const Icon(Icons.download, color: Colors.white),
-          ),
-        ],
-      ),
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
             stretch: true,
-            expandedHeight: 250.0,
+            expandedHeight: 300.0,
             pinned: true,
+            elevation: 2,
             flexibleSpace: FlexibleSpaceBar(
-              title: Text(
-                widget.recipe.title,
-                style: const TextStyle(shadows: [Shadow(color: Colors.black54, blurRadius: 8, offset: Offset(0, 2))]),
-              ),
               background: Hero(
                 tag: widget.recipe.id,
-                child: Container(
-                  decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [Colors.transparent, Colors.black.withOpacity(0.6)],
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        stops: const [0.5, 1.0],
-                      )
-                  ),
-                  child: Image.network(
-                    widget.recipe.imageUrl,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        color: AppColors.gray300,
-                        child: const Icon(Icons.broken_image_outlined, size: 100, color: AppColors.gray500),
-                      );
-                    },
+                child: Image.network(
+                  widget.recipe.imageUrl,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => Container(
+                    color: AppColors.gray300,
+                    child: const Icon(Icons.broken_image_outlined, size: 100, color: AppColors.gray500),
                   ),
                 ),
               ),
             ),
+            actions: [
+              IconButton(
+                icon: Icon(_isFavorite ? Icons.favorite : Icons.favorite_border),
+                onPressed: _toggleFavorite,
+                tooltip: 'Marcar como Favorita',
+              ),
+              IconButton(
+                icon: const Icon(Icons.download_outlined),
+                onPressed: _downloadRecipe,
+                tooltip: 'Guardar para ver Offline',
+              ),
+            ],
           ),
           SliverList(
             delegate: SliverChildListDelegate([
               Padding(
-                padding: const EdgeInsets.all(16.0),
+                padding: const EdgeInsets.all(20.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Text(widget.recipe.title, style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 8),
+                    Text(widget.recipe.description, style: Theme.of(context).textTheme.titleMedium?.copyWith(color: AppColors.gray500)),
+                    const SizedBox(height: 16),
+
                     Wrap(
                       spacing: 8.0,
-                      runSpacing: 8.0,
+                      runSpacing: 4.0,
                       children: [
-                        _buildInfoChip(Icons.category_outlined, widget.recipe.category),
-                        _buildInfoChip(Icons.timer_outlined, '${widget.recipe.prepTime} min'),
-                        _buildInfoChip(Icons.people_outline, '${widget.recipe.servings} porciones'),
                         _buildDifficultyChip(widget.recipe.difficulty),
+                        Chip(label: Text(widget.recipe.category)),
                       ],
                     ),
                     const SizedBox(height: 16),
-                    Text(widget.recipe.description, style: TextStyle(fontSize: 16, color: Theme.of(context).textTheme.bodySmall?.color)),
+
+                    Row(
+                      children: [
+                        const Icon(Icons.person_outline, size: 16, color: AppColors.gray500),
+                        const SizedBox(width: 4),
+                        Text(widget.recipe.authorName, style: const TextStyle(color: AppColors.gray500)),
+                        const Text('  •  ', style: TextStyle(color: AppColors.gray500)),
+                        const Icon(Icons.calendar_today_outlined, size: 14, color: AppColors.gray500),
+                        const SizedBox(width: 4),
+                        Text(displayDate, style: const TextStyle(color: AppColors.gray500)),
+                      ],
+                    ),
                     const Divider(height: 32),
-                    const Text('Ingredientes', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        _buildInfoColumn(context, Icons.timer_outlined, '${widget.recipe.prepTime} min', 'Tiempo'),
+                        _buildInfoColumn(context, Icons.people_outline, widget.recipe.servings.toString(), 'Porciones'),
+                        _buildInfoColumn(context, Icons.star_outline, '${widget.recipe.avgRating.toStringAsFixed(1)} (${widget.recipe.ratingCount})', 'Calificación'),
+                      ],
+                    ),
+                    const Divider(height: 32),
+
+                    Text('Ingredientes', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
                     const SizedBox(height: 12),
-                    ...widget.recipe.ingredients.map((ingredient) => Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4.0),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('• ', style: TextStyle(fontSize: 16, color: AppColors.orange500, fontWeight: FontWeight.bold)),
-                          Expanded(child: Text(ingredient, style: const TextStyle(fontSize: 16))),
-                        ],
-                      ),
+                    ...widget.recipe.ingredients.map((ingredient) => ListTile(
+                      dense: true,
+                      leading: const Text('•', style: TextStyle(fontSize: 20, color: AppColors.orange500)),
+                      title: Text(ingredient, style: const TextStyle(fontSize: 16)),
                     )).toList(),
                     const Divider(height: 32),
-                    const Text('Pasos de Preparación', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+
+                    Text('Preparación', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
                     const SizedBox(height: 12),
                     ListView.builder(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
                       itemCount: widget.recipe.steps.length,
                       itemBuilder: (context, index) {
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8.0),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              CircleAvatar(
-                                child: Text('${index + 1}'),
-                                backgroundColor: AppColors.orange500,
-                                foregroundColor: Colors.white,
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(child: Text(widget.recipe.steps[index], style: const TextStyle(fontSize: 16))),
-                            ],
+                        return ListTile(
+                          leading: CircleAvatar(
+                            backgroundColor: AppColors.orange500,
+                            child: Text('${index + 1}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                           ),
+                          title: Text(widget.recipe.steps[index], style: const TextStyle(fontSize: 16, height: 1.5)),
                         );
                       },
                     ),
-                    const SizedBox(height: 100), // Espacio extra para que no choque con los FAB
+                    const Divider(height: 32),
+
+                    RatingsAndComments(recipeId: widget.recipe.id),
                   ],
                 ),
               ),
@@ -175,11 +177,15 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     );
   }
 
-  Widget _buildInfoChip(IconData icon, String label) {
-    return Chip(
-      avatar: Icon(icon, size: 18, color: AppColors.gray500),
-      label: Text(label),
-      backgroundColor: AppColors.inputBackground,
+  Widget _buildInfoColumn(BuildContext context, IconData icon, String value, String label) {
+    return Column(
+      children: [
+        Icon(icon, color: AppColors.orange500, size: 28),
+        const SizedBox(height: 4),
+        Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 2),
+        Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.gray500)),
+      ],
     );
   }
 

@@ -48,9 +48,12 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [AppColors.orange50, AppColors.red50],
+            colors: [
+              Theme.of(context).brightness == Brightness.light ? AppColors.orange50 : AppColors.backgroundDark,
+              Theme.of(context).brightness == Brightness.light ? AppColors.red50 : AppColors.backgroundDark.withBlue(40),
+            ],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),

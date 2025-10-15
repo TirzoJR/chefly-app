@@ -1,8 +1,8 @@
 import 'package:chefly_app/models/recipe_model.dart';
 import 'package:chefly_app/models/user_model.dart';
-import 'package:chefly_app/screens/admin/admin_panel_screen.dart';
 import 'package:chefly_app/screens/offline_recipes_screen.dart';
 import 'package:chefly_app/screens/recipes/add_recipe_screen.dart';
+import 'package:chefly_app/screens/recipes/recipe_search_delegate.dart';
 import 'package:chefly_app/services/auth_service.dart';
 import 'package:chefly_app/services/firestore_service.dart';
 import 'package:chefly_app/theme/app_theme.dart';
@@ -11,202 +11,256 @@ import 'package:chefly_app/widgets/recipe_card.dart';
 import 'package:chefly_app/widgets/request_collaborator_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:intl/intl.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
   @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateMixin {
+  late TabController _tabController;
+  final FirestoreService _firestoreService = FirestoreService();
+  final AuthService _authService = AuthService();
+
+  // --- NUEVO: ESTADO PARA LOS FILTROS ---
+  String _searchQuery = '';
+  String _selectedCategory = 'Todas';
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final AuthService authService = AuthService();
-    final FirestoreService firestoreService = FirestoreService();
+    return StreamBuilder<UserModel?>(
+      stream: _authService.currentUserProfile,
+      builder: (context, userSnapshot) {
+        if (!userSnapshot.hasData) {
+          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        }
+        final currentUser = userSnapshot.data!;
 
-    return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.background,
-      appBar: AppBar(
-        title: const Text('Chefly'),
-        backgroundColor: Theme.of(context).colorScheme.surface,
-        elevation: 1,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.download_for_offline_outlined),
-            tooltip: 'Recetas Guardadas',
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const OfflineRecipesScreen()),
-              );
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.logout),
-            tooltip: 'Cerrar Sesión',
-            onPressed: () => authService.signOut(),
-          ),
-        ],
+        return Scaffold(
+          appBar: _buildDynamicAppBar(context, currentUser),
+          body: _buildBodyContent(context, currentUser),
+        );
+      },
+    );
+  }
+
+  PreferredSizeWidget _buildDynamicAppBar(BuildContext context, UserModel user) {
+    final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
+
+    List<Widget> commonActions = [
+      IconButton(
+        icon: Icon(themeProvider.themeMode == ThemeMode.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
+        tooltip: 'Cambiar Tema',
+        onPressed: () => themeProvider.toggleTheme(),
       ),
-      body: StreamBuilder<UserModel?>(
-        stream: authService.currentUserProfile,
-        builder: (context, userSnapshot) {
-          if (userSnapshot.connectionState == ConnectionState.waiting || !userSnapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final currentUser = userSnapshot.data!;
+      IconButton(
+        icon: const Icon(Icons.exit_to_app),
+        tooltip: 'Cerrar Sesión',
+        onPressed: () => _authService.signOut(),
+      ),
+    ];
 
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _buildRoleSpecificHeader(context, currentUser, firestoreService),
-              Expanded(
-                child: StreamBuilder<List<RecipeModel>>(
-                  stream: firestoreService.getRecipes(),
-                  builder: (context, recipeSnapshot) {
-                    if (recipeSnapshot.connectionState == ConnectionState.waiting) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-                    if (recipeSnapshot.hasError) {
-                      return Center(child: Text('Error al cargar recetas: ${recipeSnapshot.error}'));
-                    }
-                    if (!recipeSnapshot.hasData || recipeSnapshot.data!.isEmpty) {
-                      return const Center(
-                        child: Text('Aún no hay recetas. ¡Sé el primero en publicar!'),
-                      );
-                    }
-                    final recipes = recipeSnapshot.data!;
-                    return ListView.builder(
-                      padding: const EdgeInsets.only(bottom: 24),
-                      itemCount: recipes.length,
-                      itemBuilder: (context, index) {
-                        final recipe = recipes[index];
-                        return RecipeCard(recipe: recipe, currentUser: currentUser);
-                      },
-                    );
-                  },
-                ),
-              ),
-            ],
-          );
-        },
+    if (user.role == 'admin') {
+      return PreferredSize(
+        preferredSize: const Size.fromHeight(120.0),
+        child: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(colors: [AppColors.appBarStartColor, AppColors.appBarEndColor]),
+          ),
+          child: AppBar(
+            automaticallyImplyLeading: false,
+            title: Text('Panel Admin: ${user.displayName}'),
+            actions: commonActions,
+            bottom: TabBar(
+              controller: _tabController,
+              indicatorColor: Colors.white,
+              labelColor: Colors.white,
+              tabs: const [
+                Tab(text: 'Recetas'),
+                Tab(text: 'Solicitudes'),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return AppBar(
+      automaticallyImplyLeading: false,
+      title: Text('Hola, ${user.displayName}'),
+      actions: commonActions,
+      flexibleSpace: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(colors: [AppColors.appBarStartColor, AppColors.appBarEndColor]),
+        ),
       ),
     );
   }
 
-  // --- WIDGET DEL ENCABEZADO CON LA LÓGICA DE ROLES CORREGIDA ---
-  Widget _buildRoleSpecificHeader(
-      BuildContext context, UserModel user, FirestoreService fs) {
-
-    final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
-
-    Widget themeToggleButton = IconButton(
-      icon: Icon(
-        Theme.of(context).brightness == Brightness.dark
-            ? Icons.light_mode_outlined
-            : Icons.dark_mode_outlined,
-        color: AppColors.gray500,
-      ),
-      tooltip: 'Cambiar tema',
-      onPressed: () {
-        themeProvider.toggleTheme();
-      },
-    );
-
-    // --- LÓGICA PARA ADMINISTRADORES ---
-    if (user.role == 'admin') {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ElevatedButton.icon(
-              icon: const Icon(Icons.post_add_rounded, color: Colors.white),
-              label: const Text('Publicar una Nueva Receta'),
-              style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.orange500, foregroundColor: Colors.white),
-              onPressed: () {
-                Navigator.push(context, MaterialPageRoute(builder: (_) => const AddRecipeScreen()));
-              },
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    icon: const Icon(Icons.admin_panel_settings_outlined),
-                    label: const Text('Panel de Administrador'),
-                    onPressed: () {
-                      Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminPanelScreen()));
-                    },
-                  ),
-                ),
-                const SizedBox(width: 8),
-                themeToggleButton,
-              ],
-            ),
-          ],
-        ),
-      );
-    }
-
-    // --- LÓGICA PARA COLABORADORES ---
-    if (user.role == 'collaborator') {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
-        child: Row(
-          children: [
-            Expanded(
-              child: ElevatedButton.icon(
-                icon: const Icon(Icons.post_add_rounded, color: Colors.white),
-                label: const Text('Publicar una Nueva Receta'),
-                style: ElevatedButton.styleFrom(backgroundColor: AppColors.orange500, foregroundColor: Colors.white),
-                onPressed: () {
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => const AddRecipeScreen()));
-                },
-              ),
-            ),
-            const SizedBox(width: 8),
-            themeToggleButton,
-          ],
-        ),
-      );
-    }
-
-    // --- LÓGICA PARA CONSUMIDORES ---
-    if (user.roleRequest?['status'] == 'pending') {
-      return Card(
-        margin: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-        child: ListTile(
-          leading: const Icon(Icons.hourglass_top_rounded, color: AppColors.orange500),
-          title: const Text('Solicitud Enviada'),
-          subtitle: const Text('Tu petición para ser colaborador está en revisión.'),
-          trailing: themeToggleButton,
-        ),
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
-      child: Row(
+  Widget _buildBodyContent(BuildContext context, UserModel currentUser) {
+    if (currentUser.role == 'admin') {
+      return TabBarView(
+        controller: _tabController,
         children: [
-          Expanded(
-            child: ElevatedButton.icon(
-              icon: const Icon(Icons.upgrade_outlined),
-              label: const Text('Quiero ser Colaborador'),
-              onPressed: () async {
-                final success = await showDialog<bool>(
-                  context: context,
-                  builder: (_) => RequestCollaboratorDialog(userId: user.uid),
-                );
-                if (success == true && context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                        content: Text('¡Solicitud enviada! Un administrador la revisará.')),
-                  );
-                }
-              },
+          _buildRecipesView(context, currentUser),
+          _buildRequestsView(context),
+        ],
+      );
+    }
+    return _buildRecipesView(context, currentUser);
+  }
+
+  Widget _buildRecipesView(BuildContext context, UserModel currentUser) {
+    return Column(
+      children: [
+        // --- BARRA DE BÚSQUEDA ---
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 8.0),
+          child: TextField(
+            onChanged: (value) => setState(() => _searchQuery = value.toLowerCase()),
+            decoration: InputDecoration(
+              hintText: 'Buscar recetas...',
+              prefixIcon: const Icon(Icons.search),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10.0),
+                borderSide: BorderSide.none,
+              ),
+              filled: true,
             ),
           ),
-          const SizedBox(width: 8),
-          themeToggleButton,
-        ],
-      ),
+        ),
+
+        Expanded(
+          child: StreamBuilder<List<RecipeModel>>(
+            stream: _firestoreService.getRecipes(),
+            builder: (context, recipeSnapshot) {
+              if (!recipeSnapshot.hasData) return const Center(child: CircularProgressIndicator());
+
+              final allRecipes = recipeSnapshot.data!;
+
+              // --- LÓGICA PARA CATEGORÍAS DINÁMICAS ---
+              final categories = {'Todas', ...allRecipes.map((r) => r.category)}.toList();
+
+              // --- LÓGICA DE FILTRADO ---
+              final filteredRecipes = allRecipes.where((recipe) {
+                final categoryMatch = _selectedCategory == 'Todas' || recipe.category.toLowerCase() == _selectedCategory.toLowerCase();
+                final searchMatch = _searchQuery.isEmpty || recipe.title.toLowerCase().contains(_searchQuery);
+                return categoryMatch && searchMatch;
+              }).toList();
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // --- CHIPS DE CATEGORÍA ---
+                  SizedBox(
+                    height: 50,
+                    child: ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      itemCount: categories.length,
+                      itemBuilder: (context, index) {
+                        final category = categories[index];
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 8.0),
+                          child: ChoiceChip(
+                            label: Text(category),
+                            selected: _selectedCategory == category,
+                            onSelected: (selected) {
+                              if (selected) setState(() => _selectedCategory = category);
+                            },
+                            selectedColor: AppColors.orange500,
+                            labelStyle: TextStyle(
+                              color: _selectedCategory == category ? Colors.white : Theme.of(context).textTheme.bodyLarge?.color,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+
+                  Expanded(
+                    child: filteredRecipes.isEmpty
+                        ? const Center(child: Text('No se encontraron recetas.'))
+                        : ListView.builder(
+                      itemCount: filteredRecipes.length,
+                      itemBuilder: (context, index) {
+                        return RecipeCard(recipe: filteredRecipes[index], currentUser: currentUser);
+                      },
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRequestsView(BuildContext context) {
+    return StreamBuilder<List<UserModel>>(
+      stream: _firestoreService.getPendingCollaboratorRequests(),
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+        if (snapshot.data!.isEmpty) return const Center(child: Text('No hay solicitudes pendientes.'));
+
+        final requests = snapshot.data!;
+        return ListView.builder(
+          itemCount: requests.length,
+          itemBuilder: (context, index) {
+            final user = requests[index];
+            final details = user.roleRequest!;
+            return Card(
+              child: ExpansionTile(
+                title: Text(user.displayName),
+                subtitle: Text(user.email),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Conocimientos: ${details['knowledge']}'),
+                        const SizedBox(height: 8),
+                        Text('Razón: ${details['reason']}'),
+                        const SizedBox(height: 8),
+                        Text('Experiencia: ${details['experience']}'),
+                        const SizedBox(height: 16),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            TextButton(child: const Text('Rechazar', style: TextStyle(color: Colors.red)), onPressed: () => _firestoreService.rejectCollaborator(user.uid)),
+                            const SizedBox(width: 8),
+                            ElevatedButton(
+                                style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+                                child: const Text('Aprobar'),
+                                onPressed: () => _firestoreService.approveCollaborator(user.uid)),
+                          ],
+                        )
+                      ],
+                    ),
+                  )
+                ],
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }

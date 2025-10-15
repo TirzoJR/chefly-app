@@ -13,6 +13,8 @@ class RecipeModel {
   final List<String> steps;
   final String authorId;
   final String authorName;
+  final double avgRating; // <-- NUEVO: Calificación promedio
+  final int ratingCount; // <-- NUEVO: Cantidad de votos
   final Timestamp? createdAt;
   final Timestamp? updatedAt;
 
@@ -24,6 +26,8 @@ class RecipeModel {
     required this.category,
     required this.difficulty,
     required this.prepTime,
+    this.avgRating = 0.0,
+    this.ratingCount = 0,
     required this.servings,
     required this.ingredients,
     required this.steps,
@@ -77,6 +81,8 @@ class RecipeModel {
     Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
     return RecipeModel(
       id: doc.id,
+      avgRating: (data['avgRating'] ?? 0.0).toDouble(),
+      ratingCount: data['ratingCount'] ?? 0,
       title: data['title'] ?? '',
       description: data['description'] ?? '',
       imageUrl: data['imageUrl'] ?? '',

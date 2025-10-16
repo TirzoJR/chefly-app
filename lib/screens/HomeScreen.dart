@@ -1,16 +1,17 @@
 import 'package:chefly_app/models/recipe_model.dart';
 import 'package:chefly_app/models/user_model.dart';
-import 'package:chefly_app/screens/admin/admin_panel_screen.dart';
-import 'package:chefly_app/screens/offline_recipes_screen.dart';
+import 'package:chefly_app/providers/filter_provider.dart';
 import 'package:chefly_app/screens/profile_screen.dart';
 import 'package:chefly_app/screens/recipes/add_recipe_screen.dart';
-import 'package:chefly_app/screens/shopping_list_screen.dart'; // Importa la pantalla de la lista de compras
+import 'package:chefly_app/screens/shopping_list_screen.dart';
 import 'package:chefly_app/services/auth_service.dart';
 import 'package:chefly_app/services/firestore_service.dart';
 import 'package:chefly_app/theme/app_theme.dart';
 import 'package:chefly_app/theme/theme_provider.dart';
+import 'package:chefly_app/widgets/filter_bottom_sheet.dart';
 import 'package:chefly_app/widgets/recipe_card.dart';
 import 'package:chefly_app/widgets/request_collaborator_dialog.dart';
+import 'package:chefly_app/widgets/search_and_filter_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -25,9 +26,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   late TabController _tabController;
   final FirestoreService _firestoreService = FirestoreService();
   final AuthService _authService = AuthService();
-
   String _searchQuery = '';
-  String _selectedCategory = 'Todas';
 
   @override
   void initState() {
@@ -52,37 +51,17 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
         final currentUser = userSnapshot.data!;
 
         return Scaffold(
-          backgroundColor: Colors.transparent,
-          appBar: _buildDynamicAppBar(context, currentUser),
-          body: Container(
-            width: double.infinity,
-            height: double.infinity,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  Theme.of(context).brightness == Brightness.light ? AppColors.orange50 : AppColors.backgroundDark,
-                  Theme.of(context).brightness == Brightness.light ? AppColors.red50 : AppColors.backgroundDark.withOpacity(0.9),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-            ),
-            child: _buildBodyContent(context, currentUser),
+          body: Column(
+            children: [
+              _buildCustomAppBar(context, currentUser),
+              Expanded(child: _buildBodyWithData(context, currentUser)),
+            ],
           ),
           floatingActionButton: (currentUser.role == 'collaborator' || currentUser.role == 'admin')
               ? FloatingActionButton.extended(
-            onPressed: () {
-              if (currentUser.role == 'admin' && _tabController.index == 1) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Ve a la pestaña "Recetas" para añadir una nueva.')),
-                );
-              } else {
-                Navigator.push(context, MaterialPageRoute(builder: (_) => const AddRecipeScreen()));
-              }
-            },
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AddRecipeScreen())),
             label: const Text('Agregar Receta'),
             icon: const Icon(Icons.add),
-            tooltip: 'Agregar Nueva Receta',
           )
               : null,
         );
@@ -90,198 +69,139 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     );
   }
 
-  PreferredSizeWidget _buildDynamicAppBar(BuildContext context, UserModel user) {
+  Widget _buildCustomAppBar(BuildContext context, UserModel user) {
     final themeProvider = Provider.of<ThemeProvider>(context);
-
-    return PreferredSize(
-      preferredSize: Size.fromHeight(user.role == 'admin' ? 120.0 : 60.0),
-      child: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(colors: [AppColors.appBarStartColor, AppColors.appBarEndColor]),
-        ),
-        child: AppBar(
-          automaticallyImplyLeading: false,
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          title: Text(
-            user.role == 'admin' ? 'Panel Admin' : 'Chefly',
-            style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
+    return Container(
+      padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(colors: [AppColors.appBarStartColor, AppColors.appBarEndColor]),
+      ),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8.0),
+            child: Row(
+              children: [
+                Text(user.role == 'admin' ? 'Panel Admin' : 'Chefly',
+                    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.white)),
+                const Spacer(),
+                IconButton(icon: const Icon(Icons.shopping_cart_outlined, color: Colors.white), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (c) => const ShoppingListScreen()))),
+                IconButton(icon: Icon(themeProvider.themeMode == ThemeMode.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined, color: Colors.white), onPressed: () => themeProvider.toggleTheme()),
+                IconButton(icon: const Icon(Icons.person_outline, color: Colors.white), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (c) => ProfileScreen(user: user)))),
+                IconButton(icon: const Icon(Icons.exit_to_app, color: Colors.white), onPressed: () => _authService.signOut()),
+              ],
+            ),
           ),
-          // --- CORRECCIÓN AQUÍ: AÑADIMOS EL BOTÓN DEL CARRITO ---
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.shopping_cart_outlined),
-              tooltip: 'Lista de Compras',
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const ShoppingListScreen()),
-                );
-              },
+          if (user.role == 'admin')
+            TabBar(
+              controller: _tabController,
+              indicatorColor: Colors.white,
+              labelColor: Colors.white,
+              tabs: const [Tab(text: 'Recetas'), Tab(text: 'Solicitudes')],
             ),
-            IconButton(
-              icon: Icon(themeProvider.themeMode == ThemeMode.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
-              tooltip: 'Cambiar Tema',
-              onPressed: () => themeProvider.toggleTheme(),
-            ),
-            IconButton(
-              icon: const Icon(Icons.person_outline),
-              tooltip: 'Mi Perfil',
-              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (context) => ProfileScreen(user: user))),
-            ),
-            IconButton(
-              icon: const Icon(Icons.exit_to_app),
-              tooltip: 'Cerrar Sesión',
-              onPressed: () => _authService.signOut(),
-            ),
-          ],
-          bottom: user.role == 'admin'
-              ? TabBar(
-            controller: _tabController,
-            indicatorColor: Colors.white,
-            indicatorWeight: 3.0,
-            labelColor: Colors.white,
-            unselectedLabelColor: Colors.white.withOpacity(0.7),
-            tabs: const [
-              Tab(text: 'Recetas'),
-              Tab(text: 'Solicitudes'),
-            ],
-          )
-              : null,
-        ),
+        ],
       ),
     );
   }
 
-  Widget _buildBodyContent(BuildContext context, UserModel currentUser) {
-    if (currentUser.role == 'admin') {
-      return TabBarView(
-        controller: _tabController,
-        children: [
-          _buildRecipesView(context, currentUser),
-          _buildRequestsView(context),
-        ],
-      );
-    }
-    return _buildRecipesView(context, currentUser);
-  }
+  Widget _buildBodyWithData(BuildContext context, UserModel currentUser) {
+    return StreamBuilder<List<RecipeModel>>(
+      stream: _firestoreService.getRecipes(),
+      builder: (context, recipeSnapshot) {
+        if (recipeSnapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (recipeSnapshot.hasError) {
+          return Center(child: Text('Error: ${recipeSnapshot.error}'));
+        }
 
-  Widget _buildRecipesView(BuildContext context, UserModel currentUser) {
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 8.0),
-          child: TextField(
-            onChanged: (value) => setState(() => _searchQuery = value.toLowerCase()),
-            decoration: InputDecoration(
-              hintText: 'Buscar por título o ingrediente...',
-              prefixIcon: const Icon(Icons.search),
-              filled: true,
-            ),
-          ),
-        ),
-        StreamBuilder<List<RecipeModel>>(
-          stream: _firestoreService.getRecipes(),
-          builder: (context, recipeSnapshot) {
-            if (!recipeSnapshot.hasData) return const Expanded(child: Center(child: CircularProgressIndicator()));
+        final allRecipes = recipeSnapshot.data ?? [];
 
-            final allRecipes = recipeSnapshot.data!;
-            final categories = {'Todas', ...allRecipes.map((r) => r.category)}.toList();
-            final filteredRecipes = allRecipes.where((recipe) {
-              final categoryMatch = _selectedCategory == 'Todas' || recipe.category.toLowerCase() == _selectedCategory.toLowerCase();
-              final searchMatch = _searchQuery.isEmpty ||
-                  recipe.title.toLowerCase().contains(_searchQuery) ||
-                  recipe.ingredients.any((ing) => ing.toLowerCase().contains(_searchQuery));
-              return categoryMatch && searchMatch;
+        return Consumer<FilterProvider>(
+          builder: (context, filterProvider, child) {
+
+            final filters = filterProvider.activeFilters;
+
+            // --- LÓGICA DE FILTRADO (AHORA NO PROVOCA RECONSTRUCCIÓN DEL STREAM) ---
+            var filteredRecipes = allRecipes.where((r) {
+              final searchMatch = _searchQuery.isEmpty || r.title.toLowerCase().contains(_searchQuery);
+              final difficultyMatch = filters.difficulty == null || r.difficulty == filters.difficulty;
+              final categoryMatch = filters.category == null || r.category == filters.category;
+              final authorMatch = filters.authorId == null || r.authorId == filters.authorId;
+              final timeMatch = filters.maxPrepTime == null || r.prepTime <= filters.maxPrepTime!;
+              final servingsMatch = filters.servings == null || r.servings == filters.servings;
+              final ratingMatch = r.avgRating >= filters.minRating;
+              return searchMatch && difficultyMatch && categoryMatch && authorMatch && timeMatch && servingsMatch && ratingMatch;
             }).toList();
 
-            return Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            // --- LÓGICA DE ORDENAMIENTO ---
+            if (filters.sortBy == 'Mejor calificados') {
+              filteredRecipes.sort((a, b) => b.avgRating.compareTo(a.avgRating));
+            } else {
+              filteredRecipes.sort((a, b) => b.createdAt!.compareTo(a.createdAt!));
+            }
+
+            // El cuerpo cambia según el rol, pero siempre usa la lista ya filtrada
+            if (currentUser.role == 'admin') {
+              return TabBarView(
+                controller: _tabController,
                 children: [
-                  SizedBox(
-                    height: 50,
-                    child: ListView.builder(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      itemCount: categories.length,
-                      itemBuilder: (context, index) {
-                        final category = categories[index];
-                        final isSelected = _selectedCategory == category;
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 8.0),
-                          child: ChoiceChip(
-                            label: Text(category),
-                            selected: isSelected,
-                            onSelected: (selected) {
-                              if (selected) setState(() => _selectedCategory = category);
-                            },
-                            selectedColor: AppColors.orange500,
-                            labelStyle: TextStyle(
-                              color: isSelected ? Colors.white : (isDarkMode ? AppColors.foregroundDark : AppColors.foregroundLight),
-                            ),
-                            backgroundColor: isDarkMode ? AppColors.surfaceDark : AppColors.inputBackgroundLight,
-                            side: isSelected ? BorderSide.none : const BorderSide(color: AppColors.gray300),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  if (currentUser.role == 'consumer' && currentUser.roleRequest?['status'] != 'pending')
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                      child: OutlinedButton.icon(
-                        icon: const Icon(Icons.person_add_alt_1_outlined),
-                        label: const Text('Solicitar ser Colaborador'),
-                        onPressed: () => _showRequestDialog(context, currentUser.uid),
-                      ),
-                    ),
-                  if (currentUser.role == 'consumer' && currentUser.roleRequest?['status'] == 'pending')
-                    const Card(
-                        child: ListTile(
-                            leading: Icon(Icons.hourglass_top_rounded, color: AppColors.orange500),
-                            title: Text('Solicitud Enviada'),
-                            subtitle: Text('Tu petición está en revisión.'))),
-                  Expanded(
-                    child: filteredRecipes.isEmpty
-                        ? const Center(child: Text('No se encontraron recetas.'))
-                        : ListView.builder(
-                      padding: const EdgeInsets.only(top: 8.0),
-                      itemCount: filteredRecipes.length,
-                      itemBuilder: (context, index) {
-                        return RecipeCard(recipe: filteredRecipes[index], currentUser: currentUser);
-                      },
-                    ),
-                  ),
+                  _buildRecipesView(context, currentUser, filteredRecipes),
+                  _buildRequestsView(context),
                 ],
-              ),
-            );
+              );
+            }
+            return _buildRecipesView(context, currentUser, filteredRecipes);
           },
+        );
+      },
+    );
+  }
+
+  Widget _buildRecipesView(BuildContext context, UserModel currentUser, List<RecipeModel> recipes) {
+    return Column(
+      children: [
+        SearchAndFilterBar(
+          onSearchChanged: (query) => setState(() => _searchQuery = query),
+        ),
+        if (currentUser.role == 'consumer' && currentUser.roleRequest?['status'] != 'pending')
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+            child: OutlinedButton.icon(
+              icon: const Icon(Icons.person_add_alt_1_outlined),
+              label: const Text('Solicitar ser Colaborador'),
+              onPressed: () => _showRequestDialog(context, currentUser.uid),
+            ),
+          ),
+        if (currentUser.role == 'consumer' && currentUser.roleRequest?['status'] == 'pending')
+          const Card(
+              child: ListTile(
+                  leading: Icon(Icons.hourglass_top_rounded, color: AppColors.orange500),
+                  title: Text('Solicitud Enviada'),
+                  subtitle: Text('Tu petición está en revisión.'))),
+        Expanded(
+          child: recipes.isEmpty
+              ? const Center(child: Text('No se encontraron recetas.'))
+              : ListView.builder(
+            padding: const EdgeInsets.only(bottom: 80),
+            itemCount: recipes.length,
+            itemBuilder: (context, index) {
+              return RecipeCard(recipe: recipes[index], currentUser: currentUser);
+            },
+          ),
         ),
       ],
     );
-  }
-
-  void _showRequestDialog(BuildContext context, String uid) async {
-    final success = await showDialog<bool>(
-      context: context,
-      builder: (_) => RequestCollaboratorDialog(userId: uid),
-    );
-    if (success == true && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('¡Solicitud enviada! Un administrador la revisará.'),
-      ));
-    }
   }
 
   Widget _buildRequestsView(BuildContext context) {
     return StreamBuilder<List<UserModel>>(
       stream: _firestoreService.getPendingCollaboratorRequests(),
       builder: (context, snapshot) {
-        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+        if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+        if (!snapshot.hasData || snapshot.data!.isEmpty) return const Center(child: Text('No hay solicitudes pendientes.'));
+
         final requests = snapshot.data!;
-        if (requests.isEmpty) return const Center(child: Text('No hay solicitudes pendientes.'));
         return ListView.builder(
           itemCount: requests.length,
           itemBuilder: (context, index) {
@@ -345,5 +265,17 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
         );
       },
     );
+  }
+
+  void _showRequestDialog(BuildContext context, String uid) async {
+    final success = await showDialog<bool>(
+      context: context,
+      builder: (_) => RequestCollaboratorDialog(userId: uid),
+    );
+    if (success == true && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('¡Solicitud enviada! Un administrador la revisará.'),
+      ));
+    }
   }
 }

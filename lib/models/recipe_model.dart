@@ -18,6 +18,7 @@ class RecipeModel {
   final Timestamp? createdAt;
   final Timestamp? updatedAt;
 
+
   RecipeModel({
     required this.id,
     required this.title,

@@ -1,71 +1,123 @@
 import 'package:chefly_app/models/recipe_model.dart';
 import 'package:chefly_app/models/user_model.dart';
-import 'package:chefly_app/screens/recipes/edit_recipe_screen.dart';
+import 'package:chefly_app/screens/recipes/add_recipe_screen.dart';
 import 'package:chefly_app/screens/recipes/recipe_detail_screen.dart';
 import 'package:chefly_app/services/firestore_service.dart';
+import 'package:chefly_app/services/local_storage_service.dart';
 import 'package:chefly_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-class RecipeCard extends StatelessWidget {
+class RecipeCard extends StatefulWidget {
   final RecipeModel recipe;
   final UserModel currentUser;
 
-  const RecipeCard({super.key, required this.recipe, required this.currentUser});
+  const RecipeCard({
+    super.key,
+    required this.recipe,
+    required this.currentUser,
+  });
+
+  @override
+  State<RecipeCard> createState() => _RecipeCardState();
+}
+
+class _RecipeCardState extends State<RecipeCard> {
+  final LocalStorageService _localStorageService = LocalStorageService();
+  bool _isFavorite = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkIfFavorite();
+  }
+
+  @override
+  void didUpdateWidget(covariant RecipeCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.recipe.id != widget.recipe.id) {
+      _checkIfFavorite();
+    }
+  }
+
+  void _checkIfFavorite() async {
+    final favorites = await _localStorageService.getFavorites();
+    if (mounted) {
+      setState(() {
+        _isFavorite = favorites.contains(widget.recipe.id);
+      });
+    }
+  }
+
+  void _toggleFavorite() async {
+    setState(() {
+      _isFavorite = !_isFavorite;
+    });
+    if (_isFavorite) {
+      await _localStorageService.addFavorite(widget.recipe.id);
+    } else {
+      await _localStorageService.removeFavorite(widget.recipe.id);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final firestoreService = FirestoreService();
-    // Formateador de fecha para mostrarla de forma amigable
-    final DateFormat formatter = DateFormat('d \'de\' MMMM \'de\' yyyy', 'es_MX');
-    final String displayDate = recipe.updatedAt != null
-        ? formatter.format(recipe.updatedAt!.toDate())
-        : (recipe.createdAt != null
-        ? formatter.format(recipe.createdAt!.toDate())
-        : 'Fecha no disponible');
+    final bool canModify = widget.currentUser.role == 'admin' || widget.currentUser.uid == widget.recipe.authorId;
 
-    // Determina si el usuario actual puede modificar (editar/borrar) esta receta
-    final bool canModify = currentUser.role == 'admin' || currentUser.uid == recipe.authorId;
-
-    return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => RecipeDetailScreen(recipe: recipe),
-          ),
-        );
-      },
-      child: Card(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-        elevation: 3,
-        shadowColor: Colors.black.withOpacity(0.1),
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12.0),
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => RecipeDetailScreen(recipe: widget.recipe),
+            ),
+          ).then((_) => _checkIfFavorite());
+        },
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Hero(
-              tag: recipe.id,
-              child: ClipRRect(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(15)),
-                child: Container(
-                  height: 180,
-                  width: double.infinity,
-                  color: AppColors.gray300,
-                  child: Image.network(
-                    recipe.imageUrl,
-                    fit: BoxFit.cover,
-                    loadingBuilder: (context, child, loadingProgress) {
-                      if (loadingProgress == null) return child;
-                      return const Center(child: CircularProgressIndicator());
-                    },
-                    errorBuilder: (context, error, stackTrace) {
-                      return const Icon(Icons.camera_alt_outlined,
-                          color: AppColors.gray500, size: 50);
-                    },
+            Stack(
+              children: [
+                Hero(
+                  tag: widget.recipe.id,
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(12.0)),
+                    child: Image.network(
+                      widget.recipe.imageUrl,
+                      height: 200,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => Container(
+                        height: 200,
+                        color: AppColors.gray300,
+                        child: const Icon(Icons.camera_alt_outlined,
+                            color: AppColors.gray500, size: 50),
+                      ),
+                    ),
                   ),
                 ),
-              ),
+                Positioned(
+                  top: 12,
+                  right: 12,
+                  child: GestureDetector(
+                    onTap: _toggleFavorite,
+                    child: Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withOpacity(0.5),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        _isFavorite ? Icons.favorite : Icons.favorite_border,
+                        color: _isFavorite ? Colors.pinkAccent : Colors.white,
+                        size: 24,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
             Padding(
               padding: const EdgeInsets.all(16.0),
@@ -73,75 +125,39 @@ class RecipeCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    recipe.title,
-                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                    widget.recipe.title,
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    'Por ${recipe.authorName} - $displayDate',
-                    style: const TextStyle(color: AppColors.gray500, fontStyle: FontStyle.italic, fontSize: 12),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    recipe.description,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: AppColors.gray500),
-                  ),
-                  const SizedBox(height: 16),
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      _buildInfoChip(Icons.timer_outlined, '${recipe.prepTime} min'),
-                      _buildInfoChip(
-                          Icons.people_outline, '${recipe.servings} porciones'),
-                      _buildDifficultyChip(recipe.difficulty),
+                      Text('Por ${widget.recipe.authorName}', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.gray500)),
+                      const Spacer(),
+                      const Icon(Icons.star_rounded, color: Colors.amber, size: 18),
+                      const SizedBox(width: 4),
+                      Text(
+                        '${widget.recipe.avgRating.toStringAsFixed(1)} (${widget.recipe.ratingCount})',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.gray500),
+                      ),
+                    ],
+                  ),
+                  const Divider(height: 24),
+                  Row(
+                    children: [
+                      _buildInfoIcon(context, Icons.timer_outlined, '${widget.recipe.prepTime} min'),
+                      const SizedBox(width: 16),
+                      _buildInfoIcon(context, Icons.people_outline, '${widget.recipe.servings} porc.'),
+                      const Spacer(),
+                      _buildDifficultyChip(widget.recipe.difficulty),
+                      const SizedBox(width: 8),
+                      Chip(
+                        label: Text(widget.recipe.category),
+                        visualDensity: VisualDensity.compact,
+                      ),
                     ],
                   ),
                   if (canModify)
-                    const Divider(height: 24, thickness: 0.5),
-                  if (canModify)
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        TextButton.icon(
-                          icon: const Icon(Icons.edit_outlined, size: 20),
-                          label: const Text('Editar'),
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => EditRecipeScreen(recipe: recipe),
-                              ),
-                            );
-                          },
-                        ),
-                        const SizedBox(width: 8),
-                        TextButton.icon(
-                          icon: const Icon(Icons.delete_forever, color: AppColors.destructive, size: 20),
-                          label: const Text('Eliminar', style: TextStyle(color: AppColors.destructive)),
-                          onPressed: () {
-                            showDialog(
-                              context: context,
-                              builder: (ctx) => AlertDialog(
-                                title: const Text('Confirmar Eliminación'),
-                                content: Text('¿Seguro que quieres eliminar "${recipe.title}"? Esta acción no se puede deshacer.'),
-                                actions: [
-                                  TextButton(child: const Text('Cancelar'), onPressed: () => Navigator.of(ctx).pop()),
-                                  TextButton(
-                                    child: const Text('Eliminar', style: TextStyle(color: AppColors.destructive)),
-                                    onPressed: () {
-                                      firestoreService.deleteRecipe(recipe.id);
-                                      Navigator.of(ctx).pop();
-                                    },
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
-                      ],
-                    ),
+                    _buildAdminActions(context),
                 ],
               ),
             ),
@@ -151,12 +167,12 @@ class RecipeCard extends StatelessWidget {
     );
   }
 
-  Widget _buildInfoChip(IconData icon, String label) {
+  Widget _buildInfoIcon(BuildContext context, IconData icon, String text) {
     return Row(
       children: [
         Icon(icon, size: 18, color: AppColors.gray500),
         const SizedBox(width: 4),
-        Text(label, style: const TextStyle(color: AppColors.gray500)),
+        Text(text, style: Theme.of(context).textTheme.bodySmall),
       ],
     );
   }
@@ -166,30 +182,83 @@ class RecipeCard extends StatelessWidget {
     Color textColor;
     switch (difficulty.toLowerCase()) {
       case 'fácil':
-        backgroundColor = const Color(0xFFDCFCE7); // green-100
-        textColor = const Color(0xFF166534); // green-800
+        backgroundColor = const Color(0xFFDCFCE7);
+        textColor = const Color(0xFF166534);
         break;
       case 'media':
-        backgroundColor = const Color(0xFFFEF9C3); // yellow-100
-        textColor = const Color(0xFF854D0E); // yellow-800
+        backgroundColor = const Color(0xFFFEF9C3);
+        textColor = const Color(0xFF854D0E);
         break;
       case 'difícil':
-        backgroundColor = const Color(0xFFFEE2E2); // red-100
-        textColor = const Color(0xFF991B1B); // red-800
+        backgroundColor = const Color(0xFFFEE2E2);
+        textColor = const Color(0xFF991B1B);
         break;
       default:
         backgroundColor = AppColors.gray300;
         textColor = AppColors.foregroundLight;
     }
-
     return Chip(
-      label: Text(difficulty,
-          style: TextStyle(
-              color: textColor, fontWeight: FontWeight.bold, fontSize: 12)),
+      label: Text(difficulty, style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 12)),
       backgroundColor: backgroundColor,
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
+      padding: const EdgeInsets.symmetric(horizontal: 4),
       visualDensity: VisualDensity.compact,
-      labelPadding: const EdgeInsets.symmetric(horizontal: 4.0),
+    );
+  }
+
+  Widget _buildAdminActions(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8.0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          TextButton.icon(
+            icon: const Icon(Icons.edit, size: 20),
+            label: const Text('Editar'),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => AddRecipeScreen(recipe: widget.recipe),
+                ),
+              );
+            },
+          ),
+          const SizedBox(width: 8),
+          TextButton.icon(
+            icon: const Icon(Icons.delete_outline, color: Colors.red, size: 20),
+            label: const Text('Eliminar', style: TextStyle(color: Colors.red)),
+            onPressed: () => _confirmDelete(context),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _confirmDelete(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Confirmar Eliminación'),
+        content: Text('¿Estás seguro de que quieres eliminar la receta "${widget.recipe.title}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () async {
+              Navigator.of(ctx).pop();
+              await FirestoreService().deleteRecipe(widget.recipe.id);
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Receta "${widget.recipe.title}" eliminada.')),
+                );
+              }
+            },
+            child: const Text('Eliminar', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
     );
   }
 }

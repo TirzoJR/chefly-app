@@ -33,9 +33,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   }
 
   void _toggleFavorite() {
-    setState(() {
-      _isFavorite = !_isFavorite;
-    });
+    setState(() { _isFavorite = !_isFavorite; });
     if (_isFavorite) {
       _localStorageService.addFavorite(widget.recipe.id);
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Añadida a favoritos ❤️')));
@@ -63,41 +61,29 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
 
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.background,
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-      floatingActionButton: Padding(
-        padding: const EdgeInsets.only(bottom: 16.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.end,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            FloatingActionButton(
-              heroTag: 'favorite_btn',
-              onPressed: _toggleFavorite,
-              backgroundColor: Colors.pinkAccent,
-              child: Icon(_isFavorite ? Icons.favorite : Icons.favorite_border, color: Colors.white),
-              tooltip: 'Marcar como Favorita',
-            ),
-            const SizedBox(height: 16),
-            FloatingActionButton(
-              heroTag: 'download_btn',
-              onPressed: _downloadRecipe,
-              child: const Icon(Icons.download_outlined, color: Colors.white),
-              tooltip: 'Guardar para ver Offline',
-            ),
-            const SizedBox(height: 16),
-            FloatingActionButton.extended(
-              heroTag: 'shopping_list_btn',
-              onPressed: () {
-                _localStorageService.addToShoppingList(widget.recipe.ingredients);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Ingredientes añadidos a tu lista de compras.')),
-                );
-              },
-              label: const Text('Añadir a la Cesta'),
-              icon: const Icon(Icons.shopping_cart_checkout_outlined),
-            ),
-          ],
-        ),
+      floatingActionButton: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          FloatingActionButton(
+            heroTag: 'download_btn',
+            onPressed: _downloadRecipe,
+            child: const Icon(Icons.download_outlined, color: Colors.white),
+            tooltip: 'Guardar para ver Offline',
+          ),
+          const SizedBox(height: 16),
+          FloatingActionButton.extended(
+            heroTag: 'shopping_list_btn',
+            onPressed: () {
+              _localStorageService.addToShoppingList(widget.recipe.ingredients);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Ingredientes añadidos a tu lista de compras.')),
+              );
+            },
+            label: const Text('Añadir a la Cesta'),
+            icon: const Icon(Icons.shopping_cart_checkout_outlined),
+          ),
+        ],
       ),
       body: CustomScrollView(
         slivers: [
@@ -106,7 +92,6 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
             expandedHeight: 300.0,
             pinned: true,
             elevation: 2,
-            iconTheme: const IconThemeData(color: Colors.white),
             flexibleSpace: FlexibleSpaceBar(
               background: Hero(
                 tag: widget.recipe.id,
@@ -120,6 +105,20 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                 ),
               ),
             ),
+            // --- CORRECCIÓN AQUÍ: MOVIMOS EL BOTÓN DE FAVORITO ---
+            actions: [
+              IconButton(
+                icon: Icon(
+                  _isFavorite ? Icons.favorite : Icons.favorite_border,
+                  color: _isFavorite ? Colors.pinkAccent : Colors.white,
+                  shadows: const [Shadow(color: Colors.black54, blurRadius: 4)],
+                ),
+                iconSize: 30,
+                onPressed: _toggleFavorite,
+                tooltip: 'Marcar como Favorita',
+              ),
+              const SizedBox(width: 8),
+            ],
           ),
           SliverList(
             delegate: SliverChildListDelegate([

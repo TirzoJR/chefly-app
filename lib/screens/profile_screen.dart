@@ -13,7 +13,6 @@ class ProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final FirestoreService firestoreService = FirestoreService();
     final LocalStorageService localStorageService = LocalStorageService();
-    final bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       body: DefaultTabController(
@@ -26,7 +25,7 @@ class ProfileScreen extends StatelessWidget {
                 pinned: true,
                 floating: true,
                 snap: true,
-                foregroundColor: isDarkMode ? Colors.white : Colors.black,
+                foregroundColor: Theme.of(context).colorScheme.onSurface,
                 backgroundColor: Theme.of(context).colorScheme.surface,
               ),
               SliverToBoxAdapter(
@@ -51,7 +50,6 @@ class ProfileScreen extends StatelessWidget {
               SliverPersistentHeader(
                 delegate: _SliverAppBarDelegate(
                   TabBar(
-                    // Forzamos el color del texto de las pestañas
                     labelColor: Theme.of(context).colorScheme.primary,
                     unselectedLabelColor: Theme.of(context).textTheme.bodySmall?.color,
                     indicatorColor: Theme.of(context).colorScheme.primary,

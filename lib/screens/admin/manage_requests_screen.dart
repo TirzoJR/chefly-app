@@ -1,7 +1,9 @@
 import 'package:chefly_app/models/user_model.dart';
 import 'package:chefly_app/services/firestore_service.dart';
 import 'package:chefly_app/theme/app_theme.dart';
+import 'package:cloud_firestore/cloud_firestore.dart'; // Importa Firestore para usar Timestamp
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart'; // Importa intl para formatear la fecha
 
 class ManageRequestsScreen extends StatelessWidget {
   const ManageRequestsScreen({super.key});
@@ -22,8 +24,8 @@ class ManageRequestsScreen extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: [
-              Theme.of(context).brightness == Brightness.light ? AppColors.orange50 : Colors.grey[850]!,
-              Theme.of(context).brightness == Brightness.light ? AppColors.red50 : Colors.grey[900]!,
+              Theme.of(context).brightness == Brightness.light ? AppColors.orange50 : AppColors.backgroundDark,
+              Theme.of(context).brightness == Brightness.light ? AppColors.red50 : AppColors.backgroundDark.withOpacity(0.9),
             ],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -37,17 +39,25 @@ class ManageRequestsScreen extends StatelessWidget {
             }
             if (!snapshot.hasData || snapshot.data!.isEmpty) {
               return const Center(
-                  child: Text('¡Todo al día! No hay solicitudes pendientes.', style: TextStyle(fontSize: 16)));
+                  child:
+                  Text('¡Todo al día! No hay solicitudes pendientes.'));
             }
             final requests = snapshot.data!;
             return ListView.builder(
+              padding: const EdgeInsets.all(8.0),
               itemCount: requests.length,
               itemBuilder: (context, index) {
                 final user = requests[index];
                 final requestDetails = user.roleRequest!;
 
+                // --- CORRECCIÓN AQUÍ ---
+                // Leemos el campo 'requestedAt' y lo manejamos de forma segura
+                final Timestamp? timestamp = requestDetails['requestedAt'];
+                final String requestedDate = timestamp != null
+                    ? DateFormat('d \'de\' MMMM \'de\' yyyy', 'es_MX').format(timestamp.toDate())
+                    : 'Fecha no disponible';
+
                 return Card(
-                  margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   elevation: 2,
                   child: ExpansionTile(
                     title: Text(user.displayName),
@@ -61,6 +71,7 @@ class ManageRequestsScreen extends StatelessWidget {
                             _buildDetailRow('Domina:', requestDetails['knowledge']),
                             _buildDetailRow('Razón:', requestDetails['reason']),
                             _buildDetailRow('Experiencia:', requestDetails['experience']),
+                            _buildDetailRow('Solicitado:', requestedDate), // Mostramos la fecha formateada
                             const SizedBox(height: 16),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.end,
@@ -72,12 +83,12 @@ class ManageRequestsScreen extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 8),
                                 ElevatedButton.icon(
-                                  icon: const Icon(Icons.check_circle_outline),
+                                  icon: const Icon(Icons.check_circle_outline, color: Colors.white),
                                   label: const Text('Aprobar'),
                                   style: ElevatedButton.styleFrom(
                                       backgroundColor: Colors.green,
-                                      foregroundColor: Colors.white,
-                                      minimumSize: const Size(100, 40)),
+                                      foregroundColor: Colors.white
+                                  ),
                                   onPressed: () => firestoreService.approveCollaborator(user.uid),
                                 ),
                               ],

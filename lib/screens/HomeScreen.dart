@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:chefly_app/models/recipe_model.dart';
 import 'package:chefly_app/models/user_model.dart';
 import 'package:chefly_app/providers/filter_provider.dart';
@@ -12,6 +13,7 @@ import 'package:chefly_app/widgets/filter_bottom_sheet.dart';
 import 'package:chefly_app/widgets/recipe_card.dart';
 import 'package:chefly_app/widgets/request_collaborator_dialog.dart';
 import 'package:chefly_app/widgets/search_and_filter_bar.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -26,7 +28,9 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   late TabController _tabController;
   final FirestoreService _firestoreService = FirestoreService();
   final AuthService _authService = AuthService();
+  final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
+  Timer? _debounce;
 
   @override
   void initState() {
@@ -37,7 +41,20 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   @override
   void dispose() {
     _tabController.dispose();
+    _searchController.dispose();
+    _debounce?.cancel();
     super.dispose();
+  }
+
+  void _onSearchChanged(String query) {
+    if (_debounce?.isActive ?? false) _debounce!.cancel();
+    _debounce = Timer(const Duration(milliseconds: 500), () {
+      if (mounted) {
+        setState(() {
+          _searchQuery = query;
+        });
+      }
+    });
   }
 
   @override
@@ -122,9 +139,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
 
             final filters = filterProvider.activeFilters;
 
-            // --- LÓGICA DE FILTRADO (AHORA NO PROVOCA RECONSTRUCCIÓN DEL STREAM) ---
             var filteredRecipes = allRecipes.where((r) {
-              final searchMatch = _searchQuery.isEmpty || r.title.toLowerCase().contains(_searchQuery);
+              final searchMatch = _searchQuery.isEmpty || r.title.toLowerCase().contains(_searchQuery.toLowerCase());
               final difficultyMatch = filters.difficulty == null || r.difficulty == filters.difficulty;
               final categoryMatch = filters.category == null || r.category == filters.category;
               final authorMatch = filters.authorId == null || r.authorId == filters.authorId;
@@ -134,14 +150,31 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
               return searchMatch && difficultyMatch && categoryMatch && authorMatch && timeMatch && servingsMatch && ratingMatch;
             }).toList();
 
-            // --- LÓGICA DE ORDENAMIENTO ---
             if (filters.sortBy == 'Mejor calificados') {
               filteredRecipes.sort((a, b) => b.avgRating.compareTo(a.avgRating));
             } else {
-              filteredRecipes.sort((a, b) => b.createdAt!.compareTo(a.createdAt!));
+              filteredRecipes.sort((a, b) {
+                final aDate = a.createdAt;
+                final bDate = b.createdAt;
+                if (bDate == null) return -1;
+                if (aDate == null) return 1;
+                return bDate.compareTo(aDate);
+              });
             }
 
-            // El cuerpo cambia según el rol, pero siempre usa la lista ya filtrada
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              final categories = allRecipes.map((r) => r.category).toSet().toList();
+              final authors = allRecipes.map((r) => {'id': r.authorId, 'name': r.authorName}).fold<Map<String, String>>({}, (prev, element) {
+                prev[element['id']!] = element['name']!;
+                return prev;
+              }).entries.map((e) => {'id': e.key, 'name': e.value}).toList();
+
+              if(mounted){
+                filterProvider.setAvailableCategories(categories);
+                filterProvider.setAvailableAuthors(authors);
+              }
+            });
+
             if (currentUser.role == 'admin') {
               return TabBarView(
                 controller: _tabController,
@@ -162,7 +195,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     return Column(
       children: [
         SearchAndFilterBar(
-          onSearchChanged: (query) => setState(() => _searchQuery = query),
+          controller: _searchController,
+          onSearchChanged: _onSearchChanged,
         ),
         if (currentUser.role == 'consumer' && currentUser.roleRequest?['status'] != 'pending')
           Padding(
@@ -198,8 +232,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     return StreamBuilder<List<UserModel>>(
       stream: _firestoreService.getPendingCollaboratorRequests(),
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-        if (!snapshot.hasData || snapshot.data!.isEmpty) return const Center(child: Text('No hay solicitudes pendientes.'));
+        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+        if (snapshot.data!.isEmpty) return const Center(child: Text('No hay solicitudes pendientes.'));
 
         final requests = snapshot.data!;
         return ListView.builder(
@@ -208,12 +242,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
             final user = requests[index];
             final details = user.roleRequest!;
             return Card(
-              margin: const EdgeInsets.all(8.0),
               child: ExpansionTile(
-                leading: CircleAvatar(
-                  backgroundImage: user.photoURL.isNotEmpty ? NetworkImage(user.photoURL) : null,
-                  child: user.photoURL.isEmpty ? const Icon(Icons.person) : null,
-                ),
                 title: Text(user.displayName),
                 subtitle: Text(user.email),
                 children: [
@@ -222,42 +251,26 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Conocimientos: ${details['knowledge'] ?? 'N/A'}'),
+                        Text('Conocimientos: ${details['knowledge']}'),
                         const SizedBox(height: 8),
-                        Text('Razón: ${details['reason'] ?? 'N/A'}'),
+                        Text('Razón: ${details['reason']}'),
                         const SizedBox(height: 8),
-                        Text('Experiencia: ${details['experience'] ?? 'N/A'}'),
+                        Text('Experiencia: ${details['experience']}'),
                         const SizedBox(height: 16),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.end,
                           children: [
-                            IconButton(
-                              icon: const Icon(Icons.close, color: Colors.red),
-                              onPressed: () async {
-                                await _firestoreService.rejectCollaborator(user.uid);
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text('Solicitud de ${user.displayName} rechazada.')),
-                                  );
-                                }
-                              },
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.check, color: Colors.green),
-                              onPressed: () async {
-                                await _firestoreService.approveCollaborator(user.uid);
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text('Colaborador ${user.displayName} aprobado.')),
-                                  );
-                                }
-                              },
-                            ),
+                            TextButton(child: const Text('Rechazar', style: TextStyle(color: Colors.red)), onPressed: () => _firestoreService.rejectCollaborator(user.uid)),
+                            const SizedBox(width: 8),
+                            ElevatedButton(
+                                style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+                                child: const Text('Aprobar'),
+                                onPressed: () => _firestoreService.approveCollaborator(user.uid)),
                           ],
-                        ),
+                        )
                       ],
                     ),
-                  ),
+                  )
                 ],
               ),
             );

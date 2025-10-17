@@ -5,9 +5,15 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 class SearchAndFilterBar extends StatelessWidget {
+  // --- CAMBIO AQUÍ: Acepta un TextEditingController ---
+  final TextEditingController controller;
   final ValueChanged<String> onSearchChanged;
 
-  const SearchAndFilterBar({super.key, required this.onSearchChanged});
+  const SearchAndFilterBar({
+    super.key,
+    required this.controller,
+    required this.onSearchChanged,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -20,36 +26,29 @@ class SearchAndFilterBar extends StatelessWidget {
         children: [
           Expanded(
             child: TextField(
+              // --- CAMBIO AQUÍ: Usa el controlador ---
+              controller: controller,
               onChanged: onSearchChanged,
-              decoration: InputDecoration(
-                hintText: 'Buscar recetas...',
-                prefixIcon: const Icon(Icons.search),
-                contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 16),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12.0),
-                  borderSide: BorderSide.none,
-                ),
-                filled: true,
+              decoration: const InputDecoration(
+                hintText: 'Buscar por título o ingrediente...',
+                prefixIcon: Icon(Icons.search),
+                contentPadding: EdgeInsets.symmetric(vertical: 0, horizontal: 16),
               ),
             ),
           ),
           const SizedBox(width: 12),
-          // --- CAMBIO AQUÍ: Icon Button sin 'filled' style por defecto,
-          // --- con color de fondo explícito y sin 'side' si está seleccionado
           IconButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: isDarkMode ? AppColors.surfaceDark : Theme.of(context).colorScheme.surface,
+            style: IconButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.surface,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              // Aseguramos un borde visible si no hay filtros activos para mejor contraste
               side: filterProvider.isFilterActive
-                  ? BorderSide.none // Sin borde si está activo (badge ya lo indica)
+                  ? BorderSide.none
                   : BorderSide(color: isDarkMode ? AppColors.gray500 : AppColors.gray300),
             ),
-            // El icono de Badge seguirá indicando si hay filtros activos
             icon: Badge(
               isLabelVisible: filterProvider.isFilterActive,
-              backgroundColor: AppColors.orange500, // Color del punto de notificación
-              child: const Icon(Icons.filter_list), // El icono correcto de filtros
+              backgroundColor: AppColors.orange500,
+              child: const Icon(Icons.filter_list),
             ),
             onPressed: () {
               showModalBottomSheet(

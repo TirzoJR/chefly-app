@@ -3,6 +3,7 @@ import 'package:chefly_app/screens/auth/register_screen.dart';
 import 'package:chefly_app/services/auth_service.dart';
 import 'package:chefly_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart'; // Importación necesaria para verificar el usuario
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -37,10 +38,23 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  // --- MÉTODO CORREGIDO ---
   void _signInWithGoogle() async {
     setState(() => _isLoading = true);
     await _authService.signInWithGoogle();
+
     if (!mounted) return;
+
+    // 1. Si la autenticación fue exitosa (el usuario está logueado),
+    // navegamos directamente y omitimos desactivar el loading aquí.
+    if (FirebaseAuth.instance.currentUser != null) {
+      // Navega de regreso a la pantalla inicial (AuthGate), que cargará HomeScreen.
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      return; // Salimos de la función inmediatamente
+    }
+
+    // 2. Solo si la autenticación falló (user es null) o fue cancelada,
+    // detenemos el indicador de carga.
     setState(() => _isLoading = false);
   }
 

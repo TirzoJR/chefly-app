@@ -6,6 +6,7 @@ import 'package:chefly_app/theme/theme_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
+import 'package:firebase_auth/firebase_auth.dart'; // Necesario para verificar el usuario actual
 import 'package:provider/provider.dart';
 import 'firebase_options.dart';
 import 'package:chefly_app/screens/video_splash_screen.dart';
@@ -22,11 +23,11 @@ void main() async {
   );
 
   runApp(
-    // MultiProvider nos permite usar varios "cerebros" en la app
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
         ChangeNotifierProvider(create: (_) => FilterProvider()),
+
       ],
       child: const MyApp(),
     ),
@@ -47,7 +48,12 @@ class MyApp extends StatelessWidget {
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
           themeMode: themeProvider.themeMode,
-          home: const VideoSplashScreen(),
+          // --- AQUÍ ESTÁ LA LÓGICA INTELIGENTE ---
+          // Si hay un usuario actual (currentUser != null), saltamos el video y vamos al AuthGate.
+          // Si no hay usuario, mostramos el VideoSplashScreen.
+          home: FirebaseAuth.instance.currentUser != null
+              ? const AuthGate()
+              : const VideoSplashScreen(),
         );
       },
     );

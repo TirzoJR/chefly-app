@@ -16,9 +16,9 @@ class AuthService {
   // Lista privada de correos de administradores.
   final List<String> _adminEmails = [
     'tirzoadmi@gmail.com',
-    'jane@example.com', // Reemplaza con los correos reales
-    'mari@example.com',
-    'nara@example.com',
+    'cruz.sanchez.ingrid.janeth@gmail.com',
+    'joaquinmaricela6@gmail.com',
+    'narahidiaz70@gmail.com',
   ];
 
   /// Determina el rol inicial de un usuario basado en su correo electrónico.
@@ -26,7 +26,7 @@ class AuthService {
     if (_adminEmails.contains(email.toLowerCase())) {
       return 'admin';
     }
-    return 'consumer'; // Por defecto, todos son consumidores.
+    return 'consumer';
   }
 
   /// Registra un nuevo usuario con correo y contraseña.

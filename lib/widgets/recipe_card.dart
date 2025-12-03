@@ -1,6 +1,6 @@
 import 'package:chefly_app/models/recipe_model.dart';
 import 'package:chefly_app/models/user_model.dart';
-import 'package:chefly_app/screens/recipes/add_recipe_screen.dart';
+import 'package:chefly_app/screens/recipes/add_recipe_screen.dart'; // <-- IMPORTACIÓN CORREGIDA
 import 'package:chefly_app/screens/recipes/recipe_detail_screen.dart';
 import 'package:chefly_app/services/firestore_service.dart';
 import 'package:chefly_app/services/local_storage_service.dart';
@@ -62,6 +62,13 @@ class _RecipeCardState extends State<RecipeCard> {
 
   @override
   Widget build(BuildContext context) {
+    final DateFormat formatter = DateFormat('d MMM yyyy', 'es_MX');
+    final String displayDate = widget.recipe.updatedAt != null
+        ? formatter.format(widget.recipe.updatedAt!.toDate())
+        : (widget.recipe.createdAt != null
+        ? formatter.format(widget.recipe.createdAt!.toDate())
+        : '');
+
     final bool canModify = widget.currentUser.role == 'admin' || widget.currentUser.uid == widget.recipe.authorId;
 
     return Card(
@@ -215,6 +222,7 @@ class _RecipeCardState extends State<RecipeCard> {
             icon: const Icon(Icons.edit, size: 20),
             label: const Text('Editar'),
             onPressed: () {
+              // --- CORRECCIÓN AQUÍ: Navegamos a AddRecipeScreen pasando la receta ---
               Navigator.push(
                 context,
                 MaterialPageRoute(

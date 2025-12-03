@@ -20,7 +20,7 @@ class _VideoSplashScreenState extends State<VideoSplashScreen> {
   }
 
   void _initializeVideoPlayer() async {
-    // Usamos 'assets/intro.mp4' basado en tu última imagen
+
     _controller = VideoPlayerController.asset('assets/intro.mp4');
 
     try {
@@ -67,9 +67,9 @@ class _VideoSplashScreenState extends State<VideoSplashScreen> {
     return Scaffold(
       backgroundColor: Colors.black,
       body: _isInitialized
-          ? SizedBox.expand( // Ocupa toda la pantalla
+          ? SizedBox.expand(
         child: FittedBox(
-          fit: BoxFit.cover, // <--- Esta línea asegura que llene el espacio, incluso si hay que recortar.
+          fit: BoxFit.cover, 
           child: SizedBox(
             width: _controller.value.size.width,
             height: _controller.value.size.height,

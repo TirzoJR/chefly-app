@@ -34,7 +34,7 @@ class _LoginScreenState extends State<LoginScreen> {
           const SnackBar(content: Text('Credenciales incorrectas')),
         );
       }
-      // Si el login es exitoso, AuthGate se encarga de la navegación.
+
     }
   }
 

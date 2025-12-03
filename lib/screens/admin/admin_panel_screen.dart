@@ -43,7 +43,7 @@ class AdminPanelScreen extends StatelessWidget {
                 },
               ),
             ),
-            // Aquí puedes añadir más opciones para el admin en el futuro
+
           ],
         ),
       ),

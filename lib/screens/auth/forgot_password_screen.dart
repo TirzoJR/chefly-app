@@ -16,7 +16,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   bool _isLoading = false;
 
   void _sendResetLink() async {
-    if (_emailController.text.isEmpty) return;
+    if (_emailController.text.isEmpty || !_emailController.text.contains('@')) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Por favor, ingresa un correo válido.')));
+      return;
+    }
     setState(() => _isLoading = true);
 
     try {
@@ -32,57 +35,108 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       if (e.code == 'user-not-found') {
         message = "No se encontró ningún usuario con ese correo.";
       }
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
-    } finally {
-      if(mounted) {
-        setState(() => _isLoading = false);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
       }
+    } finally {
+      if(mounted) setState(() => _isLoading = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Recuperar Contraseña'),
-        backgroundColor: AppColors.orange500,
-        foregroundColor: Colors.white,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        // Icono de retroceso que cambia según el tema
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back, color: isDarkMode ? Colors.white : Colors.black87),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
       ),
+      extendBodyBehindAppBar: true,
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [AppColors.orange50, AppColors.red50],
+            colors: [
+              Theme.of(context).brightness == Brightness.light ? AppColors.orange50 : AppColors.backgroundDark,
+              Theme.of(context).brightness == Brightness.light ? AppColors.red50 : AppColors.backgroundDark.withOpacity(0.9),
+            ],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                'Ingresa tu correo electrónico para enviarte un enlace de recuperación.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 16),
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 24.0),
+              child: Container(
+                padding: const EdgeInsets.all(24.0),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.05),
+                      blurRadius: 15,
+                      offset: const Offset(0, 5),
+                    )
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: const BoxDecoration(color: AppColors.orange500, shape: BoxShape.circle),
+                      child: const Icon(Icons.lock_reset, color: Colors.white, size: 32),
+                    ),
+                    const SizedBox(height: 24),
+                    // --- CAMBIO DE COLOR EN EL TÍTULO ---
+                    Text(
+                      'Recuperar Contraseña',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+
+                          color: Theme.of(context).textTheme.bodyLarge?.color
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+
+                    Text(
+                      'Ingresa tu correo electrónico para enviarte un enlace de recuperación.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 16,
+                        // Usamos gris para el subtítulo
+                        color: AppColors.gray500,
+                      ),
+                    ),
+                    const SizedBox(height: 32),
+                    TextField(
+                      controller: _emailController,
+                      decoration: const InputDecoration(labelText: 'Correo electrónico'),
+                      keyboardType: TextInputType.emailAddress,
+                    ),
+                    const SizedBox(height: 24),
+                    _isLoading
+                        ? const Center(child: CircularProgressIndicator())
+                        : ElevatedButton(
+                      onPressed: _sendResetLink,
+                      child: const Text('Enviar Enlace'),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 24),
-              TextField(
-                controller: _emailController,
-                decoration: const InputDecoration(labelText: 'Correo electrónico'),
-                keyboardType: TextInputType.emailAddress,
-              ),
-              const SizedBox(height: 24),
-              _isLoading
-                  ? const Center(child: CircularProgressIndicator())
-                  : ElevatedButton(
-                onPressed: _sendResetLink,
-                child: const Text('Enviar Enlace'),
-              ),
-            ],
+            ),
           ),
         ),
       ),

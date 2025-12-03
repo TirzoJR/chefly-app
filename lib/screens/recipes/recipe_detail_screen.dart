@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart'; // <-- IMPORTANTE
 import 'package:chefly_app/models/recipe_model.dart';
 import 'package:chefly_app/services/local_storage_service.dart';
 import 'package:chefly_app/theme/app_theme.dart';
@@ -33,7 +34,9 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   }
 
   void _toggleFavorite() {
-    setState(() { _isFavorite = !_isFavorite; });
+    setState(() {
+      _isFavorite = !_isFavorite;
+    });
     if (_isFavorite) {
       _localStorageService.addFavorite(widget.recipe.id);
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Añadida a favoritos ❤️')));
@@ -95,17 +98,21 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
             flexibleSpace: FlexibleSpaceBar(
               background: Hero(
                 tag: widget.recipe.id,
-                child: Image.network(
-                  widget.recipe.imageUrl,
+                // --- MEJORA DE RENDIMIENTO AQUÍ ---
+                child: CachedNetworkImage(
+                  imageUrl: widget.recipe.imageUrl,
                   fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => Container(
+                  placeholder: (context, url) => Container(
+                    color: AppColors.gray300,
+                    child: const Center(child: CircularProgressIndicator()),
+                  ),
+                  errorWidget: (context, url, error) => Container(
                     color: AppColors.gray300,
                     child: const Icon(Icons.broken_image_outlined, size: 100, color: AppColors.gray500),
                   ),
                 ),
               ),
             ),
-            // --- CORRECCIÓN AQUÍ: MOVIMOS EL BOTÓN DE FAVORITO ---
             actions: [
               IconButton(
                 icon: Icon(
@@ -131,6 +138,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                     const SizedBox(height: 8),
                     Text(widget.recipe.description, style: Theme.of(context).textTheme.titleMedium?.copyWith(color: AppColors.gray500)),
                     const SizedBox(height: 16),
+
                     Wrap(
                       spacing: 8.0,
                       runSpacing: 4.0,
@@ -140,6 +148,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                       ],
                     ),
                     const SizedBox(height: 16),
+
                     Row(
                       children: [
                         const Icon(Icons.person_outline, size: 16, color: AppColors.gray500),
@@ -152,6 +161,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                       ],
                     ),
                     const Divider(height: 32),
+
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
@@ -161,14 +171,16 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                       ],
                     ),
                     const Divider(height: 32),
+
                     Text('Ingredientes', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
                     const SizedBox(height: 12),
                     ...widget.recipe.ingredients.map((ingredient) => ListTile(
                       dense: true,
                       leading: const Text('•', style: TextStyle(fontSize: 20, color: AppColors.orange500)),
                       title: Text(ingredient, style: const TextStyle(fontSize: 16)),
-                    )),
+                    )).toList(),
                     const Divider(height: 32),
+
                     Text('Preparación', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
                     const SizedBox(height: 12),
                     ListView.builder(
@@ -181,13 +193,14 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                             backgroundColor: AppColors.orange500,
                             child: Text('${index + 1}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                           ),
-                          title: Text(widget.recipe.steps[index], style: const TextStyle(fontSize: 16, height: 1.5)),
+                          title: Text(widget.recipe.steps[index]),
                         );
                       },
                     ),
                     const Divider(height: 32),
+
                     RatingsAndComments(recipeId: widget.recipe.id),
-                    const SizedBox(height: 120), // Espacio para los botones flotantes
+                    const SizedBox(height: 100),
                   ],
                 ),
               ),
@@ -198,6 +211,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     );
   }
 
+  // ... (widgets auxiliares: _buildInfoColumn, _buildDifficultyChip sin cambios)
   Widget _buildInfoColumn(BuildContext context, IconData icon, String value, String label) {
     return Column(
       children: [

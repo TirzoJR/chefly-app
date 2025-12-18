@@ -27,7 +27,7 @@ void main() async {
       providers: [
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
         ChangeNotifierProvider(create: (_) => FilterProvider()),
-
+         // Asegúrate de incluir este si lo usas
       ],
       child: const MyApp(),
     ),

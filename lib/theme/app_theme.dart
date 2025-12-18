@@ -16,6 +16,9 @@ class AppColors {
   static const Color inputBackgroundLight = Color(0xFFF3F4F6);
 
   // Modo Oscuro
+  static const Color backgroundDark1 = Color(0xFF0F172A); // <--- AZUL OSCURO PROFUNDO
+  static const Color surfaceDark2 = Color(0xFF1E293B);    // Azul un poco más claro para tarjetas
+  static const Color foregroundDark3 = Color(0xFFE2E8F0); // Texto blanco hueso
   static const Color backgroundDark = Color(0xFF1E293B);
   static const Color surfaceDark = Color(0xFF334155);
   static const Color foregroundDark = Color(0xFFE2E8F0);
@@ -67,7 +70,7 @@ class AppTheme {
       foregroundColor: AppColors.foregroundDark,
       elevation: 0,
     ),
-    // --- CORRECCIÓN AQUÍ: USA 'CardThemeData' ---
+
     cardTheme: CardThemeData(
       elevation: 1,
       color: AppColors.surfaceDark,

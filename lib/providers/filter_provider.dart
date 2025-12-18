@@ -8,8 +8,8 @@ class FilterOptions {
   String? authorId; // Nuevo: para filtrar por autor
   int? maxPrepTime; // Nuevo: para tiempo máximo
   int? servings; // Nuevo: para porciones
-  int? year; // Nuevo: para año (si lo quieres implementar)
-  int? month; // Nuevo: para mes (si lo quieres implementar)
+  int? year; // Nuevo: para año
+  int? month; // Nuevo: para mes
 
   FilterOptions({
     this.sortBy = 'Más reciente',

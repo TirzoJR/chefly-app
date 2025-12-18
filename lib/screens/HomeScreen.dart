@@ -6,6 +6,7 @@ import 'package:chefly_app/screens/profile_screen.dart';
 import 'package:chefly_app/screens/recipes/add_recipe_screen.dart';
 import 'package:chefly_app/screens/shopping_list_screen.dart';
 import 'package:chefly_app/services/auth_service.dart';
+import 'package:chefly_app/screens/ai_recipe_screen.dart';
 import 'package:chefly_app/services/firestore_service.dart';
 import 'package:chefly_app/theme/app_theme.dart';
 import 'package:chefly_app/theme/theme_provider.dart';
@@ -36,6 +37,11 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    _searchController.addListener(() {
+      if (_searchQuery != _searchController.text) {
+        _onSearchChanged(_searchController.text);
+      }
+    });
   }
 
   @override
@@ -102,6 +108,16 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 Text(user.role == 'admin' ? 'Panel Admin' : 'Chefly',
                     style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.white)),
                 const Spacer(),
+                IconButton(
+                  icon: const Icon(Icons.auto_awesome, color: Colors.white),
+                  tooltip: 'Chef IA',
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (context) => const AIRecipeScreen()),
+                    );
+                  },
+                ),
                 IconButton(icon: const Icon(Icons.shopping_cart_outlined, color: Colors.white), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (c) => const ShoppingListScreen()))),
                 IconButton(icon: Icon(themeProvider.themeMode == ThemeMode.dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined, color: Colors.white), onPressed: () => themeProvider.toggleTheme()),
                 IconButton(icon: const Icon(Icons.person_outline, color: Colors.white), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (c) => ProfileScreen(user: user)))),
@@ -129,7 +145,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
           return const Center(child: CircularProgressIndicator());
         }
         if (recipeSnapshot.hasError) {
-          return Center(child: Text('Error: ${recipeSnapshot.error}'));
+          return Center(child: Text('Cargando recetas...'));
         }
 
         final allRecipes = recipeSnapshot.data ?? [];

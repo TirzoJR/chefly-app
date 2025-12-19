@@ -1,5 +1,5 @@
 import 'package:chefly_app/services/local_storage_service.dart';
-import 'package:chefly_app/theme/app_theme.dart'; // Importa tus colores
+import 'package:chefly_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
 class ShoppingListScreen extends StatefulWidget {
@@ -27,7 +27,7 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
 
   void _removeItem(String item) async {
     await _localStorageService.removeFromShoppingList(item);
-    _loadList(); // Recarga la lista para reflejar el cambio
+    _loadList();
   }
 
   void _clearList() async {
@@ -68,7 +68,7 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
           )
         ],
       ),
-      // --- AÑADIMOS EL FONDO DEGRADADO ---
+      // AÑADIMOS EL FONDO DEGRADADO
       body: Container(
         width: double.infinity,
         height: double.infinity,

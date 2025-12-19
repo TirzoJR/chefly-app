@@ -5,7 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
-// Clave global para acceder al contexto del navegador de la app de forma segura.
+
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 class AuthService {
@@ -21,7 +21,7 @@ class AuthService {
     'narahidiaz70@gmail.com',
   ];
 
-  /// Determina el rol inicial de un usuario basado en su correo electrónico.
+
   String _getInitialRole(String email) {
     if (_adminEmails.contains(email.toLowerCase())) {
       return 'admin';
@@ -29,7 +29,7 @@ class AuthService {
     return 'consumer';
   }
 
-  /// Registra un nuevo usuario con correo y contraseña.
+
   Future<UserCredential> registerWithEmailAndPassword(
       String email, String password, String name) async {
     try {
@@ -48,6 +48,7 @@ class AuthService {
       }
       return userCredential;
     } on FirebaseAuthException catch (e) {
+
       throw e;
     } catch (e) {
       throw Exception('Ocurrió un error desconocido durante el registro.');
@@ -80,7 +81,6 @@ class AuthService {
             builder: (BuildContext context) => const RoleSelectionDialog(),
           );
           if (role != null) {
-            // Se comprueba si el correo de Google es de un admin, ignorando la selección del diálogo
             final finalRole = _getInitialRole(user.email!);
             final newUser = UserModel(
               uid: user.uid,
@@ -89,7 +89,10 @@ class AuthService {
               photoURL: user.photoURL ?? '',
               role: finalRole,
             );
-            await _firestore.collection('users').doc(user.uid).set(newUser.toMap());
+            await _firestore
+                .collection('users')
+                .doc(user.uid)
+                .set(newUser.toMap());
           }
         }
       }
@@ -102,7 +105,7 @@ class AuthService {
     }
   }
 
-  /// Inicia sesión con correo y contraseña.
+  /// Inicia sesión con correo y contraseña CORREGIDO
   Future<UserCredential?> signInWithEmailAndPassword(
       String email, String password) async {
     try {
@@ -110,13 +113,15 @@ class AuthService {
         email: email,
         password: password,
       );
+    } on FirebaseAuthException catch (e) {
+      // AQUÍ ESTÁ EL CAMBIO: Lanzamos el error hacia afuera
+      throw e;
     } catch (e) {
-      print("Error al iniciar sesión: $e");
-      return null;
+      throw Exception('Error desconocido al iniciar sesión');
     }
   }
 
-  /// Envía un correo para restablecer la contraseña.
+  /// Envíar un correo para restablecer la contraseña.
   Future<void> sendPasswordResetEmail(String email) async {
     try {
       await _auth.sendPasswordResetEmail(email: email);

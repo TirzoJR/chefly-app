@@ -1,4 +1,4 @@
-import 'package:cached_network_image/cached_network_image.dart'; // <-- IMPORTANTE
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:chefly_app/models/recipe_model.dart';
 import 'package:chefly_app/services/local_storage_service.dart';
 import 'package:chefly_app/theme/app_theme.dart';
@@ -39,7 +39,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     });
     if (_isFavorite) {
       _localStorageService.addFavorite(widget.recipe.id);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Añadida a favoritos ❤️')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Añadida a favoritos con éxito')));
     } else {
       _localStorageService.removeFavorite(widget.recipe.id);
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Eliminada de favoritos')));
@@ -98,7 +98,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
             flexibleSpace: FlexibleSpaceBar(
               background: Hero(
                 tag: widget.recipe.id,
-                // --- MEJORA DE RENDIMIENTO AQUÍ ---
+                //MEJORAS DE RENDIMIENTO MEJORADAS POR TIRZO
                 child: CachedNetworkImage(
                   imageUrl: widget.recipe.imageUrl,
                   fit: BoxFit.cover,
@@ -211,7 +211,6 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     );
   }
 
-  // ... (widgets auxiliares: _buildInfoColumn, _buildDifficultyChip sin cambios)
   Widget _buildInfoColumn(BuildContext context, IconData icon, String value, String label) {
     return Column(
       children: [

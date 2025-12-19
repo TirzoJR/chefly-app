@@ -8,24 +8,29 @@ class AuthGate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    print("AUTH_GATE: Construyendo AuthGate.");
     return StreamBuilder<User?>(
       stream: FirebaseAuth.instance.authStateChanges(),
       builder: (context, snapshot) {
-        print("AUTH_GATE: StreamBuilder recibió un evento. Estado de conexión: ${snapshot.connectionState}");
 
         if (snapshot.connectionState == ConnectionState.waiting) {
-          print("AUTH_GATE: Esperando el primer estado de Firebase...");
-          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+
+        if (snapshot.hasError) {
+          return const Scaffold(
+            body: Center(
+              child: Text('Error de autenticación'),
+            ),
+          );
         }
 
         if (snapshot.hasData) {
-          print("AUTH_GATE: Snapshot tiene datos (Usuario logueado: ${snapshot.data?.uid}). Mostrando HomeScreen.");
           return const HomeScreen();
-        } else {
-          print("AUTH_GATE: Snapshot NO tiene datos (Usuario no logueado). Mostrando LoginScreen.");
-          return const LoginScreen();
         }
+
+        return const LoginScreen();
       },
     );
   }

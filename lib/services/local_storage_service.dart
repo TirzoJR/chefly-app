@@ -38,8 +38,11 @@ class LocalStorageService {
   /// Guarda una receta completa en el almacenamiento local para verla sin conexión.
   Future<void> saveRecipeForOffline(RecipeModel recipe) async {
     final prefs = await SharedPreferences.getInstance();
+
+
     // Guardamos la receta como un string en formato JSON.
-    // Usamos el método toMapWithDates() que creamos en el modelo.
+
+
     String recipeJson = jsonEncode(recipe.toMapWithDates());
     await prefs.setString('${_offlineKey}_${recipe.id}', recipeJson);
   }

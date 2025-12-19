@@ -51,7 +51,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        // Icono de retroceso que cambia según el tema
+
         leading: IconButton(
           icon: Icon(Icons.arrow_back, color: isDarkMode ? Colors.white : Colors.black87),
           onPressed: () => Navigator.of(context).pop(),
@@ -98,7 +98,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       child: const Icon(Icons.lock_reset, color: Colors.white, size: 32),
                     ),
                     const SizedBox(height: 24),
-                    // --- CAMBIO DE COLOR EN EL TÍTULO ---
+
                     Text(
                       'Recuperar Contraseña',
                       textAlign: TextAlign.center,
@@ -116,7 +116,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 16,
-                        // Usamos gris para el subtítulo
+
                         color: AppColors.gray500,
                       ),
                     ),

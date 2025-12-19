@@ -3,7 +3,7 @@ import 'package:chefly_app/screens/auth/register_screen.dart';
 import 'package:chefly_app/services/auth_service.dart';
 import 'package:chefly_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart'; // Importación necesaria para verificar el usuario
+import 'package:firebase_auth/firebase_auth.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -20,41 +20,71 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isLoading = false;
   bool _isPasswordVisible = false;
 
+
   void _login() async {
     if (_formKey.currentState!.validate()) {
       setState(() => _isLoading = true);
-      final userCredential = await _authService.signInWithEmailAndPassword(
-        _emailController.text.trim(),
-        _passwordController.text.trim(),
-      );
-      if (!mounted) return;
-      if (userCredential == null) {
+
+      try {
+
+        await _authService.signInWithEmailAndPassword(
+          _emailController.text.trim(),
+          _passwordController.text.trim(),
+        );
+
+
+
+      } on FirebaseAuthException catch (e) {
+
+        if (!mounted) return;
+        setState(() => _isLoading = false);
+
+        String message = "Ocurrió un error al iniciar sesión.";
+
+
+        if (e.code == 'user-not-found') {
+          message = "No existe una cuenta con este correo.";
+        } else if (e.code == 'wrong-password') {
+          message = "La contraseña es incorrecta.";
+        } else if (e.code == 'invalid-credential') {
+          message = "Correo o contraseña incorrectos.";
+        } else if (e.code == 'too-many-requests') {
+          message = "Demasiados intentos. Intenta más tarde.";
+        } else {
+          message = "Error: ${e.message}";
+        }
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            backgroundColor: Colors.red,
+          ),
+        );
+      } catch (e) {
+
+        if (!mounted) return;
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Credenciales incorrectas')),
+          const SnackBar(
+            content: Text('Ocurrió un error inesperado.'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
-
     }
   }
 
-  // --- MÉTODO CORREGIDO ---
   void _signInWithGoogle() async {
     setState(() => _isLoading = true);
     await _authService.signInWithGoogle();
 
     if (!mounted) return;
 
-    // 1. Si la autenticación fue exitosa (el usuario está logueado),
-    // navegamos directamente y omitimos desactivar el loading aquí.
     if (FirebaseAuth.instance.currentUser != null) {
-      // Navega de regreso a la pantalla inicial (AuthGate), que cargará HomeScreen.
       Navigator.of(context).popUntil((route) => route.isFirst);
-      return; // Salimos de la función inmediatamente
+      return;
     }
 
-    // 2. Solo si la autenticación falló (user es null) o fue cancelada,
-    // detenemos el indicador de carga.
     setState(() => _isLoading = false);
   }
 
@@ -65,8 +95,12 @@ class _LoginScreenState extends State<LoginScreen> {
         decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: [
-              Theme.of(context).brightness == Brightness.light ? AppColors.orange50 : AppColors.backgroundDark,
-              Theme.of(context).brightness == Brightness.light ? AppColors.red50 : AppColors.backgroundDark.withBlue(40),
+              Theme.of(context).brightness == Brightness.light
+                  ? AppColors.orange50
+                  : AppColors.backgroundDark,
+              Theme.of(context).brightness == Brightness.light
+                  ? AppColors.red50
+                  : AppColors.backgroundDark.withBlue(40),
             ],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -77,7 +111,7 @@ class _LoginScreenState extends State<LoginScreen> {
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 24.0),
               child: _isLoading
-                  ? const CircularProgressIndicator()
+                  ? const Center(child: CircularProgressIndicator())
                   : Container(
                 padding: const EdgeInsets.all(24.0),
                 decoration: BoxDecoration(
@@ -180,8 +214,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         Padding(
                           padding: EdgeInsets.symmetric(horizontal: 8.0),
                           child: Text('O',
-                              style:
-                              TextStyle(color: AppColors.gray500)),
+                              style: TextStyle(color: AppColors.gray500)),
                         ),
                         Expanded(child: Divider())
                       ]),
@@ -204,8 +237,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text("¿No tienes cuenta?",
-                              style:
-                              TextStyle(color: AppColors.gray500)),
+                              style: TextStyle(color: AppColors.gray500)),
                           TextButton(
                             onPressed: () {
                               Navigator.push(

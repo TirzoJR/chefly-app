@@ -6,11 +6,16 @@ import 'package:chefly_app/theme/theme_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
-import 'package:firebase_auth/firebase_auth.dart'; // Necesario para verificar el usuario actual
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:provider/provider.dart';
 import 'firebase_options.dart';
 import 'package:chefly_app/screens/video_splash_screen.dart';
 import 'package:intl/date_symbol_data_local.dart';
+
+//Ingrid Janethb Cruz Sanchez
+//Tirzo Martinez Solis
+//Maricela Joaquin Moreno
+//Yahairy Narahi Domínguez Díaz
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,7 +32,6 @@ void main() async {
       providers: [
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
         ChangeNotifierProvider(create: (_) => FilterProvider()),
-         // Asegúrate de incluir este si lo usas
       ],
       child: const MyApp(),
     ),
@@ -48,9 +52,7 @@ class MyApp extends StatelessWidget {
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
           themeMode: themeProvider.themeMode,
-          // --- AQUÍ ESTÁ LA LÓGICA INTELIGENTE ---
-          // Si hay un usuario actual (currentUser != null), saltamos el video y vamos al AuthGate.
-          // Si no hay usuario, mostramos el VideoSplashScreen.
+
           home: FirebaseAuth.instance.currentUser != null
               ? const AuthGate()
               : const VideoSplashScreen(),

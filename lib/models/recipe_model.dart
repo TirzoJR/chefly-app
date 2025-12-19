@@ -13,8 +13,8 @@ class RecipeModel {
   final List<String> steps;
   final String authorId;
   final String authorName;
-  final double avgRating; // <-- NUEVO: Calificación promedio
-  final int ratingCount; // <-- NUEVO: Cantidad de votos
+  final double avgRating;
+  final int ratingCount;
   final Timestamp? createdAt;
   final Timestamp? updatedAt;
 
@@ -57,7 +57,7 @@ class RecipeModel {
     };
   }
 
-  /// Método para convertir a un mapa que se guardará en el almacenamiento local (offline).
+  /// Método para convertir a un mapa que se guardará en el almacenamiento local
   Map<String, dynamic> toMapWithDates() {
     return {
       'id': id,
@@ -100,7 +100,7 @@ class RecipeModel {
     );
   }
 
-  /// Fábrica para crear un objeto desde un mapa del almacenamiento local (offline).
+  /// Fábrica para crear un objeto desde un mapa del almacenamiento local
   factory RecipeModel.fromMap(Map<String, dynamic> map) {
     return RecipeModel(
       id: map['id'] ?? '',

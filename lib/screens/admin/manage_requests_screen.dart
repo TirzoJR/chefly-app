@@ -50,8 +50,7 @@ class ManageRequestsScreen extends StatelessWidget {
                 final user = requests[index];
                 final requestDetails = user.roleRequest!;
 
-                // --- CORRECCIÓN AQUÍ ---
-                // Leemos el campo 'requestedAt' y lo manejamos de forma segura
+
                 final Timestamp? timestamp = requestDetails['requestedAt'];
                 final String requestedDate = timestamp != null
                     ? DateFormat('d \'de\' MMMM \'de\' yyyy', 'es_MX').format(timestamp.toDate())
@@ -71,7 +70,7 @@ class ManageRequestsScreen extends StatelessWidget {
                             _buildDetailRow('Domina:', requestDetails['knowledge']),
                             _buildDetailRow('Razón:', requestDetails['reason']),
                             _buildDetailRow('Experiencia:', requestDetails['experience']),
-                            _buildDetailRow('Solicitado:', requestedDate), // Mostramos la fecha formateada
+                            _buildDetailRow('Solicitado:', requestedDate),
                             const SizedBox(height: 16),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.end,

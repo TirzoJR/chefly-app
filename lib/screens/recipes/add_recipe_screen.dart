@@ -10,7 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 class AddRecipeScreen extends StatefulWidget {
-  final RecipeModel? recipe; // Si se pasa una receta, estamos en modo edición
+  final RecipeModel? recipe;
   const AddRecipeScreen({super.key, this.recipe});
 
   @override

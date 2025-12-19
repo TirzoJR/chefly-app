@@ -38,11 +38,11 @@ class _RequestCollaboratorDialogState extends State<RequestCollaboratorDialog> {
         _experienceController.text,
       );
       if (mounted) {
-        Navigator.of(context).pop(true); // Devuelve 'true' para indicar éxito
+        Navigator.of(context).pop(true);
       }
     } catch (e) {
       if (mounted) {
-        Navigator.of(context).pop(false); // Devuelve 'false' en caso de error
+        Navigator.of(context).pop(false);
       }
     }
   }

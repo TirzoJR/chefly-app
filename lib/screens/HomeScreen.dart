@@ -17,6 +17,12 @@ import 'package:chefly_app/widgets/search_and_filter_bar.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:chefly_app/screens/my_notes_screen.dart';
+
+//Ingrid Janethb Cruz Sanchez
+//Tirzo Martinez Solis
+//Maricela Joaquin Moreno
+//Yahairy Narahi Domínguez Díaz
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -115,6 +121,14 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                     Navigator.push(
                       context,
                       MaterialPageRoute(builder: (context) => const AIRecipeScreen()),
+                    );
+                  },
+                ),
+                IconButton(icon: const Icon(Icons.book, color: Colors.white), // Ícono de libro/notas
+                  tooltip: 'Mis Notas Locales', onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (context) => const MyNotesScreen()),
                     );
                   },
                 ),

@@ -1,6 +1,6 @@
 import 'package:chefly_app/models/recipe_model.dart';
 import 'package:chefly_app/models/user_model.dart';
-import 'package:chefly_app/screens/recipes/add_recipe_screen.dart'; // <-- IMPORTACIÓN CORREGIDA
+import 'package:chefly_app/screens/recipes/add_recipe_screen.dart';
 import 'package:chefly_app/screens/recipes/recipe_detail_screen.dart';
 import 'package:chefly_app/services/firestore_service.dart';
 import 'package:chefly_app/services/local_storage_service.dart';
@@ -62,16 +62,15 @@ class _RecipeCardState extends State<RecipeCard> {
 
   @override
   Widget build(BuildContext context) {
-    final DateFormat formatter = DateFormat('d MMM yyyy', 'es_MX');
-    final String displayDate = widget.recipe.updatedAt != null
-        ? formatter.format(widget.recipe.updatedAt!.toDate())
-        : (widget.recipe.createdAt != null
-        ? formatter.format(widget.recipe.createdAt!.toDate())
-        : '');
 
-    final bool canModify = widget.currentUser.role == 'admin' || widget.currentUser.uid == widget.recipe.authorId;
+    final DateFormat formatter = DateFormat('d MMM yyyy', 'es_MX');
+
+    final bool canModify = widget.currentUser.role == 'admin' ||
+        widget.currentUser.uid == widget.recipe.authorId;
 
     return Card(
+      elevation: 2,
+      margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 0),
       child: InkWell(
         borderRadius: BorderRadius.circular(12.0),
         onTap: () {
@@ -85,12 +84,14 @@ class _RecipeCardState extends State<RecipeCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // IMAGEN Y FAVORITO
             Stack(
               children: [
                 Hero(
                   tag: widget.recipe.id,
                   child: ClipRRect(
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(12.0)),
+                    borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(12.0)),
                     child: Image.network(
                       widget.recipe.imageUrl,
                       height: 200,
@@ -126,45 +127,79 @@ class _RecipeCardState extends State<RecipeCard> {
                 ),
               ],
             ),
+
+            // CONTENIDO DE TEXTO
             Padding(
               padding: const EdgeInsets.all(16.0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // Título
                   Text(
                     widget.recipe.title,
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+                    style: Theme.of(context)
+                        .textTheme
+                        .headlineSmall
+                        ?.copyWith(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
+
+
                   Row(
                     children: [
-                      Text('Por ${widget.recipe.authorName}', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.gray500)),
-                      const Spacer(),
-                      const Icon(Icons.star_rounded, color: Colors.amber, size: 18),
+
+                      Expanded(
+                        child: Text(
+                          'Por ${widget.recipe.authorName}',
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(color: AppColors.gray500),
+                          overflow: TextOverflow.ellipsis,
+                          maxLines: 1,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Icon(Icons.star_rounded,
+                          color: Colors.amber, size: 18),
                       const SizedBox(width: 4),
                       Text(
                         '${widget.recipe.avgRating.toStringAsFixed(1)} (${widget.recipe.ratingCount})',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.gray500),
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodySmall
+                            ?.copyWith(color: AppColors.gray500),
                       ),
                     ],
                   ),
+
                   const Divider(height: 24),
-                  Row(
-                    children: [
-                      _buildInfoIcon(context, Icons.timer_outlined, '${widget.recipe.prepTime} min'),
-                      const SizedBox(width: 16),
-                      _buildInfoIcon(context, Icons.people_outline, '${widget.recipe.servings} porc.'),
-                      const Spacer(),
-                      _buildDifficultyChip(widget.recipe.difficulty),
-                      const SizedBox(width: 8),
-                      Chip(
-                        label: Text(widget.recipe.category),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                    ],
+
+
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        _buildInfoIcon(context, Icons.timer_outlined,
+                            '${widget.recipe.prepTime} min'),
+                        const SizedBox(width: 16),
+                        _buildInfoIcon(context, Icons.people_outline,
+                            '${widget.recipe.servings} porc.'),
+
+
+                        const SizedBox(width: 16),
+
+                        _buildDifficultyChip(widget.recipe.difficulty),
+                        const SizedBox(width: 8),
+                        Chip(
+                          label: Text(widget.recipe.category),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ],
+                    ),
                   ),
-                  if (canModify)
-                    _buildAdminActions(context),
+
+                  if (canModify) _buildAdminActions(context),
                 ],
               ),
             ),
@@ -205,7 +240,9 @@ class _RecipeCardState extends State<RecipeCard> {
         textColor = AppColors.foregroundLight;
     }
     return Chip(
-      label: Text(difficulty, style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 12)),
+      label: Text(difficulty,
+          style: TextStyle(
+              color: textColor, fontWeight: FontWeight.bold, fontSize: 12)),
       backgroundColor: backgroundColor,
       padding: const EdgeInsets.symmetric(horizontal: 4),
       visualDensity: VisualDensity.compact,
@@ -222,7 +259,6 @@ class _RecipeCardState extends State<RecipeCard> {
             icon: const Icon(Icons.edit, size: 20),
             label: const Text('Editar'),
             onPressed: () {
-              // --- CORRECCIÓN AQUÍ: Navegamos a AddRecipeScreen pasando la receta ---
               Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -247,7 +283,8 @@ class _RecipeCardState extends State<RecipeCard> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Confirmar Eliminación'),
-        content: Text('¿Estás seguro de que quieres eliminar la receta "${widget.recipe.title}"?'),
+        content: Text(
+            '¿Estás seguro de que quieres eliminar la receta "${widget.recipe.title}"?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
@@ -259,7 +296,9 @@ class _RecipeCardState extends State<RecipeCard> {
               await FirestoreService().deleteRecipe(widget.recipe.id);
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Receta "${widget.recipe.title}" eliminada.')),
+                  SnackBar(
+                      content:
+                      Text('Receta "${widget.recipe.title}" eliminada.')),
                 );
               }
             },

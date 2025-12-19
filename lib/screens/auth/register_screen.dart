@@ -19,7 +19,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _isLoading = false;
   bool _isPasswordVisible = false;
 
-  /// Función de registro con la navegación corregida.
+
   void _register() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isLoading = true);
@@ -31,11 +31,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         _nameController.text.trim(),
       );
 
-      // Si el registro es exitoso, userCredential no será null.
+
       if (userCredential != null && mounted) {
-        // --- ¡ESTA ES LA LÍNEA MÁGICA! ---
-        // Cierra todas las pantallas hasta llegar a la primera (AuthGate).
-        // AuthGate, al detectar el nuevo usuario, mostrará la HomeScreen.
         Navigator.of(context).popUntil((route) => route.isFirst);
       }
     } on FirebaseAuthException catch (e) {
@@ -49,7 +46,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
     } finally {
-      // Nos aseguramos de que el spinner siempre se oculte si el widget sigue en pantalla.
+
       if (mounted) {
         setState(() => _isLoading = false);
       }

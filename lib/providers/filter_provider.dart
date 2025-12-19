@@ -5,11 +5,11 @@ class FilterOptions {
   String? category;
   String? difficulty;
   double minRating;
-  String? authorId; // Nuevo: para filtrar por autor
-  int? maxPrepTime; // Nuevo: para tiempo máximo
-  int? servings; // Nuevo: para porciones
-  int? year; // Nuevo: para año
-  int? month; // Nuevo: para mes
+  String? authorId;
+  int? maxPrepTime;
+  int? servings;
+  int? year;
+  int? month;
 
   FilterOptions({
     this.sortBy = 'Más reciente',
@@ -23,7 +23,7 @@ class FilterOptions {
     this.month,
   });
 
-  // Método para verificar si hay algún filtro activo (útil para el badge)
+
   bool get hasActiveFilters =>
       sortBy != 'Más reciente' ||
           category != null ||
@@ -35,7 +35,7 @@ class FilterOptions {
           year != null ||
           month != null;
 
-  FilterOptions copyWith({ // Permite copiar y modificar filtros
+  FilterOptions copyWith({
     String? sortBy,
     String? category,
     String? difficulty,
@@ -63,7 +63,7 @@ class FilterOptions {
 class FilterProvider with ChangeNotifier {
   FilterOptions _activeFilters = FilterOptions();
 
-  // Nuevas propiedades para listas dinámicas (categorías, autores)
+
   List<String> _availableCategories = [];
   List<Map<String, String>> _availableAuthors = []; // { 'id': 'uid', 'name': 'displayName' }
 

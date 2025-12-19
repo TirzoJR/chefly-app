@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 class SearchAndFilterBar extends StatelessWidget {
-  // --- CAMBIO AQUÍ: Acepta un TextEditingController ---
+
   final TextEditingController controller;
   final ValueChanged<String> onSearchChanged;
 
@@ -26,7 +26,7 @@ class SearchAndFilterBar extends StatelessWidget {
         children: [
           Expanded(
             child: TextField(
-              // --- CAMBIO AQUÍ: Usa el controlador ---
+
               controller: controller,
               onChanged: onSearchChanged,
               decoration: const InputDecoration(

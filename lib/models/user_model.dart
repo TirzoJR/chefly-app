@@ -5,8 +5,8 @@ class UserModel {
   final String email;
   final String displayName;
   final String photoURL;
-  final String role; // 'consumer', 'collaborator', 'admin'
-  // El 'roleRequest' ahora es un mapa para guardar más detalles
+  final String role;
+
   final Map<String, dynamic>? roleRequest;
 
   UserModel({

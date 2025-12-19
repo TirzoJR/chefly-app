@@ -16,7 +16,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Clonamos los filtros activos del provider para poder modificarlos temporalmente
+
     _tempFilters = Provider.of<FilterProvider>(context, listen: false).activeFilters.copyWith();
   }
 
@@ -25,11 +25,11 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
     final filterProvider = Provider.of<FilterProvider>(context, listen: false);
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
-    // Listas dinámicas para las opciones de los Dropdowns
+
     final List<String> categories = filterProvider.availableCategories;
     final List<Map<String, String>> authors = filterProvider.availableAuthors;
-    final List<int> prepTimes = [15, 30, 45, 60, 90, 120, 180]; // Ejemplo de tiempos
-    final List<int> servingsOptions = List.generate(12, (index) => index + 1); // 1 a 12 porciones
+    final List<int> prepTimes = [15, 30, 45, 60, 90, 120, 180];
+    final List<int> servingsOptions = List.generate(12, (index) => index + 1);
     final List<double> minRatingOptions = [0.0, 3.0, 4.0, 4.5]; // Calificación mínima
 
     return Container(
@@ -50,7 +50,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
           ),
           const SizedBox(height: 24),
 
-          // --- Dropdown para Ordenar por ---
+
           DropdownButtonFormField<String>(
             value: _tempFilters.sortBy,
             decoration: const InputDecoration(labelText: 'Ordenar por', hintText: 'Más reciente'),
@@ -61,7 +61,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
           ),
           const SizedBox(height: 16),
 
-          // --- Dropdown para Autor (dinámico) ---
+
           DropdownButtonFormField<String>(
             value: _tempFilters.authorId,
             decoration: const InputDecoration(labelText: 'Autor', hintText: 'Todos los autores'),
@@ -75,13 +75,13 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
           ),
           const SizedBox(height: 16),
 
-          // --- Dropdown para Categoría (dinámico) ---
+
           DropdownButtonFormField<String>(
             value: _tempFilters.category,
             decoration: const InputDecoration(labelText: 'Categoría', hintText: 'Todas las categorías'),
             items: categories.map((cat) {
               return DropdownMenuItem(
-                value: cat == 'Todas' ? null : cat, // 'Todas' mapea a null
+                value: cat == 'Todas' ? null : cat,
                 child: Text(cat),
               );
             }).toList(),
@@ -89,7 +89,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
           ),
           const SizedBox(height: 16),
 
-          // --- Dropdown para Dificultad ---
+
           DropdownButtonFormField<String>(
             value: _tempFilters.difficulty,
             decoration: const InputDecoration(labelText: 'Dificultad', hintText: 'Todas'),
@@ -100,7 +100,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
           ),
           const SizedBox(height: 16),
 
-          // --- Dropdown para Tiempo máximo (minutos) ---
+
           DropdownButtonFormField<int>(
             value: _tempFilters.maxPrepTime,
             decoration: const InputDecoration(labelText: 'Tiempo máximo (minutos)', hintText: 'Cualquiera'),
@@ -111,7 +111,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
           ),
           const SizedBox(height: 16),
 
-          // --- Dropdown para Porciones ---
+
           DropdownButtonFormField<int>(
             value: _tempFilters.servings,
             decoration: const InputDecoration(labelText: 'Porciones', hintText: 'Cualquiera'),
@@ -122,7 +122,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
           ),
           const SizedBox(height: 16),
 
-          // --- Dropdown para Calificación mínima ---
+
           DropdownButtonFormField<double>(
             value: _tempFilters.minRating,
             decoration: const InputDecoration(labelText: 'Calificación mínima', hintText: 'Cualquiera'),
@@ -133,21 +133,21 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
           ),
           const SizedBox(height: 24),
 
-          // --- Botón de Aplicar Filtros ---
+
           ElevatedButton(
             onPressed: () {
-              filterProvider.updateFilters(_tempFilters); // Aplica los filtros
+              filterProvider.updateFilters(_tempFilters);
               Navigator.of(context).pop();
             },
             child: const Text('Aplicar Filtros'),
           ),
           const SizedBox(height: 8),
 
-          // --- Botón de Limpiar Filtros (solo si hay filtros activos) ---
+
           if (filterProvider.isFilterActive)
             OutlinedButton(
               onPressed: () {
-                filterProvider.clearFilters(); // Limpia todos los filtros
+                filterProvider.clearFilters();
                 Navigator.of(context).pop();
               },
               child: const Text('Limpiar todos los filtros'),
